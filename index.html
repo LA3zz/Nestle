@@ -29,94 +29,85 @@
     <button class="tab active" data-tab="optimise">① Optimise</button>
     <button class="tab" data-tab="calc">② Savings calculator</button>
     <button class="tab" data-tab="passport">③ Pack Passport</button>
-    <button class="tab" data-tab="data">GCC recycling data</button>
+    <button class="tab" data-tab="data">Sources</button>
   </nav>
 
   <main>
     <!-- OPTIMISE -->
     <section id="tab-optimise" class="panel active">
+      <div class="presets" id="presets"></div>
       <div class="grid-2">
         <form id="inputs" class="card inputs" autocomplete="off">
-          <h2>Product & pack</h2>
-          <label>Start from a product
-            <select id="preset"></select>
-          </label>
-          <label>Product name
+          <h2>Your product</h2>
+          <label>Name
             <input id="pname" type="text" />
           </label>
           <div class="row3">
-            <label>Length (mm)<input id="L" type="number" min="1" step="1" /></label>
-            <label>Width (mm)<input id="W" type="number" min="1" step="1" /></label>
+            <label>Length (mm)<input id="L" type="number" min="5" step="1" /></label>
+            <label>Width (mm)<input id="W" type="number" min="5" step="1" /></label>
             <label>Height (mm)<input id="H" type="number" min="1" step="1" /></label>
           </div>
-          <div class="row2">
-            <label>Product form
-              <select id="form">
-                <option value="solid">Solid (bar, box, tray)</option>
-                <option value="powder">Powder / granules</option>
-                <option value="liquid">Liquid</option>
-              </select>
-            </label>
-            <label>Fragility
-              <select id="fragile">
-                <option value="0">Robust (chocolate, carton, powder)</option>
-                <option value="1">Fragile (glass, biscuits, wafer)</option>
-              </select>
-            </label>
-          </div>
-          <h3>Today's pack</h3>
-          <div class="row2">
-            <label>Pack material<select id="material"></select></label>
-            <label>Pack shape<select id="shape"></select></label>
-          </div>
-          <div class="row2">
-            <label>Closure
-              <select id="closure">
-                <option value="one">One part (integrated)</option>
-                <option value="lid">Base + lid</option>
-                <option value="multi">Multi-part (lid + insert)</option>
-              </select>
-            </label>
+          <label>Pack material<select id="material"></select></label>
+          <details class="more">
+            <summary>More options</summary>
+            <div class="row2">
+              <label>Product type
+                <select id="form">
+                  <option value="solid">Solid</option>
+                  <option value="powder">Powder</option>
+                  <option value="liquid">Liquid</option>
+                </select>
+              </label>
+              <label>Fragile?
+                <select id="fragile">
+                  <option value="0">No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </label>
+            </div>
+            <div class="row2">
+              <label>Pack shape<select id="shape"></select></label>
+              <label>Closure
+                <select id="closure">
+                  <option value="one">One part</option>
+                  <option value="lid">Base + lid</option>
+                  <option value="multi">Lid + insert</option>
+                </select>
+              </label>
+            </div>
             <label>Filling<select id="filling"></select></label>
-          </div>
-          <label>Empty space around product today: <b><span id="gapv"></span> mm</b> per side
-            <input id="gap" type="range" min="1" max="30" step="1" />
-          </label>
-          <div class="toggles">
-            <label class="chk"><input id="allowShape" type="checkbox" checked /> Let NAQAA change the shape</label>
-            <label class="chk"><input id="allowClosure" type="checkbox" checked /> Let NAQAA simplify the closure</label>
-          </div>
+            <label>Space around product today: <b><span id="gapv"></span> mm</b> per side
+              <input id="gap" type="range" min="1" max="30" step="1" />
+            </label>
+            <label class="chk"><input id="allowClosure" type="checkbox" checked /> Allow a simpler closure</label>
+          </details>
         </form>
 
         <div class="results">
-          <div class="card hero">
-            <div class="hero-top">
-              <div>
-                <div class="eyebrow">Optimised pack for <span id="r-name"></span></div>
-                <div class="big"><span id="r-saved-pct">0</span>% <small>less material</small></div>
-                <div class="sub"><b id="r-saved-g"></b> saved on every pack</div>
+          <div class="card stage">
+            <div class="stage-head">
+              <div class="toggles3">
+                <label class="chip"><input type="checkbox" data-show="product" checked /> Product</label>
+                <label class="chip grey"><input type="checkbox" data-show="today" checked /> Today's pack</label>
+                <label class="chip green"><input type="checkbox" data-show="naqaa" checked /> NAQAA pack</label>
               </div>
-              <div class="compare">
-                <div class="cmp"><span>Today</span><b id="r-cur"></b></div>
-                <div class="arrow">→</div>
-                <div class="cmp good"><span>NAQAA</span><b id="r-opt"></b></div>
-              </div>
+              <button class="btn ghost sm" id="resetView" type="button">Reset view</button>
             </div>
-            <div class="viz" id="viz"></div>
+            <div class="viewer" id="viewer"><div class="hint">Drag to rotate · scroll to zoom</div></div>
+            <div class="scorebar">
+              <div class="cmp"><span>Today</span><b id="r-cur"></b><em id="r-cur-d"></em></div>
+              <div class="arrow">→</div>
+              <div class="cmp good"><span>NAQAA</span><b id="r-opt"></b><em id="r-opt-d"></em></div>
+              <div class="saved"><b id="r-saved-pct"></b><span>less material · <b id="r-saved-g"></b> per pack</span></div>
+            </div>
             <div class="levers" id="levers"></div>
+            <p class="muted small fitnote" id="fitnote"></p>
             <div class="actions">
-              <button class="btn" id="addCalc">＋ Add to savings calculator</button>
-              <button class="btn ghost" id="makePassport">Create Pack Passport</button>
+              <button class="btn" id="addCalc" type="button">＋ Add to calculator</button>
+              <button class="btn ghost" id="makePassport" type="button">Create Pack Passport</button>
             </div>
           </div>
-
           <div class="card recy" id="recy"></div>
-
-          <div class="card">
-            <h2>Material options in <span class="cname"></span></h2>
-            <p class="muted">Each material optimised for this product. Ranked by carbon footprint per pack.</p>
-            <div class="tablewrap"><table class="mtable" id="mtable"></table></div>
-          </div>
         </div>
       </div>
     </section>
@@ -177,7 +168,7 @@
           <h2>Sources</h2>
           <ol class="sources" id="sources"></ol>
           <h3>Credits</h3>
-          <p class="muted small">QR codes: <a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> by Kazuhiko Arase (MIT). Built with help from Claude (Anthropic). Nestlé product names are used only as illustrative examples. Their dimensions are estimates, not Nestlé data.</p>
+          <p class="muted small">QR codes: <a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> by Kazuhiko Arase (MIT). 3D view: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Built with help from Claude (Anthropic). Nestlé product names are used only as illustrative examples. Their dimensions are estimates, not Nestlé data.</p>
         </div>
       </div>
     </section>
@@ -190,6 +181,8 @@
   <script src="vendor/qrcode.js"></script>
   <script src="js/data.js"></script>
   <script src="js/engine.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="js/viewer.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

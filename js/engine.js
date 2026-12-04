@@ -1,6 +1,7 @@
 /* NAQAA optimisation engine: geometric pack model + lever-by-lever optimiser. */
 
-const MIN_GAP = { box: 2, tube: 2, bottle: 2, pouch: 3 };
+/* Smallest realistic clearance per side (mm) so the product still goes in on a filling line. */
+const MIN_GAP = { box: 3, tube: 3, bottle: 2, pouch: 4 };
 
 function isRound(L, W) {
   return Math.abs(L - W) < 1;
@@ -10,9 +11,10 @@ function isRound(L, W) {
 function packModel(p) {
   const fill = FILLINGS[p.filling] || FILLINGS.none;
   const g = p.gap + fill.gap;
-  const a = p.L + 2 * g;
-  const b = p.W + 2 * g;
-  const c = p.H + 2 * g;
+  const t = p.t || 0;
+  const a = p.L + 2 * (g + t);
+  const b = p.W + 2 * (g + t);
+  const c = p.H + 2 * (g + t);
   let area = 0; // mm2
   let outer;
 
@@ -82,7 +84,7 @@ function optimise(input) {
   const base = {
     L: input.L, W: input.W, H: input.H,
     shape: input.shape, closure: input.closure, filling: input.filling,
-    gap: input.curGap, areal: m.std,
+    gap: input.curGap, areal: m.std, t: m.t,
   };
   const current = packModel(base);
   const levers = [];
@@ -113,22 +115,9 @@ function optimise(input) {
     const c = simplerClosure(spec.shape, spec.closure);
     if (c !== spec.closure) step("Simplify the closure", `${CLOSURES[spec.closure].name} → ${CLOSURES[c].name}`, { closure: c });
   }
-  // 4. shape
-  if (input.allowShape) {
-    let best = null;
-    for (const s of feasibleShapes(input.material, input.form)) {
-      if (s === spec.shape) continue;
-      const trial = { ...spec, shape: s, gap: MIN_GAP[s], closure: s === "pouch" ? "one" : spec.closure };
-      const r = packModel(trial);
-      if (!best || r.totalG < best.r.totalG) best = { s, trial, r };
-    }
-    if (best && best.r.totalG < last.totalG) {
-      step("Change the shape", `${SHAPES[spec.shape].name} → ${SHAPES[best.s].name}`, best.trial);
-    }
-  }
   // 5. lightweight grade
   const pct = Math.round((1 - m.light / m.std) * 100);
-  step("Lightweight the material", `Thinner ${m.short} grade (−${pct}% g/m², ${m.std} → ${m.light} g/m²)`, { areal: m.light });
+  step("Use a lighter grade", `Thinner ${m.short} that still meets strength needs (−${pct}% g/m², ${m.std} → ${m.light} g/m²)`, { areal: m.light });
 
   return { current, optimised: last, levers, specCurrent: base, specOpt: spec };
 }
@@ -137,7 +126,8 @@ function optimise(input) {
 function compareMaterials(input, country) {
   const rows = [];
   for (const key of Object.keys(MATERIALS)) {
-    const shapes = feasibleShapes(key, input.form);
+    const family = (sh) => (sh === "tube" ? "bottle" : sh);
+    const shapes = feasibleShapes(key, input.form).filter((sh) => family(sh) === family(input.shape) || (input.shape === "tube" && sh === "box") || (input.shape === "box" && sh === "tube"));
     if (!shapes.length) continue;
     let best = null;
     for (const s of shapes) {
@@ -158,7 +148,7 @@ function compareMaterials(input, country) {
 function bestAlternatives(materialKey, country, rows) {
   const order = { yes: 0, limited: 1, no: 2 };
   return rows
-    .filter((r) => r.key !== materialKey && r.status === "yes")
+    .filter((r) => r.key !== materialKey && r.status !== "no")
     .sort((x, y) => order[x.status] - order[y.status] || x.co2 - y.co2)
     .slice(0, 3);
 }

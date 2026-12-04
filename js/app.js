@@ -8,7 +8,7 @@
     country: localStorage.getItem("naqaa.country") || "QA",
     result: null,
     input: null,
-    rows: JSON.parse(localStorage.getItem("naqaa.rows") || "null"),
+    rows: JSON.parse(localStorage.getItem("naqaa.rows2") || "null"),
   };
 
   /* ---------- formatting ---------- */
@@ -39,7 +39,7 @@
 
   fillSelect($("country"), COUNTRIES.map((c) => [c.code, `${c.flag}  ${c.name}`]));
   $("country").value = state.country;
-  fillSelect($("preset"), PRESETS.map((p) => [p.id, p.name]));
+  $("presets").innerHTML = PRESETS.map((p) => `<button type="button" class="preset" data-id="${p.id}"><span class="ic">${p.icon}</span>${esc(p.name)}</button>`).join("");
   fillSelect($("material"), Object.entries(MATERIALS).map(([k, m]) => [k, m.name]));
   fillSelect($("filling"), Object.entries(FILLINGS).map(([k, f]) => [k, f.name]));
 
@@ -52,10 +52,12 @@
 
   function loadPreset(id) {
     const p = PRESETS.find((x) => x.id === id);
+    state.preset = p;
+    document.querySelectorAll(".preset").forEach((b) => b.classList.toggle("active", b.dataset.id === id));
     $("pname").value = p.id === "custom" ? "My product" : p.name;
     $("L").value = p.L; $("W").value = p.W; $("H").value = p.H;
-    $("form").value = p.id === "purelife" ? "liquid" : p.id === "nescafe" || p.id === "nido" || p.id === "cerelac" ? "powder" : "solid";
-    $("fragile").value = p.id === "kitkat4" || p.id === "kitkatbox" ? "1" : "0";
+    $("form").value = p.form;
+    $("fragile").value = p.fragile ? "1" : "0";
     $("material").value = p.material;
     refreshShapes(p.shape);
     $("closure").value = p.closure;
@@ -78,63 +80,16 @@
       closure: $("shape").value === "pouch" ? "one" : $("closure").value,
       filling: $("filling").value,
       curGap: +$("gap").value,
-      allowShape: $("allowShape").checked,
+      allowShape: false,
       allowClosure: $("allowClosure").checked,
     };
   }
 
   /* ---------- visual ---------- */
-  function drawPack(o, x0, base, scale, color, dashed, label, sub) {
-    const dash = dashed ? 'stroke-dasharray="6 5"' : "";
-    const fillOp = dashed ? 0.06 : 0.18;
-    let svg = "";
-    let w;
-    if (o.kind === "round") {
-      const w0 = o.d * scale, h = o.c * scale, ry = Math.max(6, w0 * 0.18);
-      w = w0;
-      svg += `<path d="M${x0} ${base - h} v${h} a${w0 / 2} ${ry} 0 0 0 ${w0} 0 v${-h}" fill="${color}" fill-opacity="${fillOp}" stroke="${color}" stroke-width="2" ${dash}/>`;
-      svg += `<ellipse cx="${x0 + w0 / 2}" cy="${base - h}" rx="${w0 / 2}" ry="${ry}" fill="#fff" fill-opacity="0.7" stroke="${color}" stroke-width="2" ${dash}/>`;
-    } else if (o.kind === "pouch") {
-      const w0 = o.a * scale, h = Math.max(o.b, o.c * 2) * scale * 0.9;
-      w = w0;
-      svg += `<rect x="${x0}" y="${base - h}" width="${w0}" height="${h}" rx="10" fill="${color}" fill-opacity="${fillOp}" stroke="${color}" stroke-width="2" ${dash}/>`;
-      for (const sx of [x0 + 12 * scale * 0.6, x0 + w0 - 12 * scale * 0.6]) {
-        svg += `<line x1="${sx}" y1="${base - h + 4}" x2="${sx}" y2="${base - 4}" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 3"/>`;
-      }
-    } else {
-      const w0 = o.a * scale, h = o.c * scale, dpx = o.b * scale * 0.45, dpy = o.b * scale * 0.3;
-      w = w0 + dpx;
-      svg += `<path d="M${x0} ${base - h} l${dpx} ${-dpy} h${w0} l${-dpx} ${dpy} z" fill="#fff" fill-opacity="0.7" stroke="${color}" stroke-width="2" ${dash}/>`;
-      svg += `<path d="M${x0 + w0} ${base} l${dpx} ${-dpy} v${-h} l${-dpx} ${dpy} z" fill="${color}" fill-opacity="${fillOp * 1.6}" stroke="${color}" stroke-width="2" ${dash}/>`;
-      svg += `<rect x="${x0}" y="${base - h}" width="${w0}" height="${h}" fill="${color}" fill-opacity="${fillOp}" stroke="${color}" stroke-width="2" ${dash}/>`;
-    }
-    svg += `<text x="${x0 + w / 2}" y="${base + 40}" text-anchor="middle" font-size="14" font-weight="700" fill="${dashed ? "#5d6f67" : "#11694a"}">${label}</text>`;
-    svg += `<text x="${x0 + w / 2}" y="${base + 58}" text-anchor="middle" font-size="12" fill="#5d6f67">${sub}</text>`;
-    return { svg, w };
-  }
-
   function dimText(o) {
     if (o.kind === "round") return `Ø${Math.round(o.d)} × ${Math.round(o.c)} mm`;
     if (o.kind === "pouch") return `${Math.round(o.a)} × ${Math.round(o.b)} mm film`;
     return `${Math.round(o.a)} × ${Math.round(o.b)} × ${Math.round(o.c)} mm`;
-  }
-
-  function renderViz(res) {
-    const W = 760, Hh = 240, base = 160;
-    const ext = (o) => (o.kind === "round" ? [o.d, o.c] : o.kind === "pouch" ? [o.a, Math.max(o.b, o.c * 2)] : [o.a + o.b * 0.45, o.c + o.b * 0.3]);
-    const [cw, ch] = ext(res.current.outer), [ow, oh] = ext(res.optimised.outer);
-    const scale = Math.min(250 / Math.max(cw, ow), 130 / Math.max(ch, oh));
-    const a = drawPack(res.current.outer, 0, base, scale, "#7a8c84", true, `Today · ${grams(res.current.totalG)}`, dimText(res.current.outer));
-    const b = drawPack(res.optimised.outer, 0, base, scale, "#168a5f", false, `NAQAA · ${grams(res.optimised.totalG)}`, dimText(res.optimised.outer));
-    const gap = 120;
-    const total = a.w + gap + b.w;
-    const x1 = (W - total) / 2, x2 = x1 + a.w + gap;
-    const A = drawPack(res.current.outer, x1, base, scale, "#7a8c84", true, `Today · ${grams(res.current.totalG)}`, dimText(res.current.outer));
-    const B = drawPack(res.optimised.outer, x2, base, scale, "#168a5f", false, `NAQAA · ${grams(res.optimised.totalG)}`, dimText(res.optimised.outer));
-    const ax = x1 + a.w + 25;
-    $("viz").innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="xMidYMid meet">${A.svg}${B.svg}
-      <path d="M${ax} ${base - 50} h${gap - 50}" stroke="#1fa971" stroke-width="3" marker-end="url(#ah)"/>
-      <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1fa971"/></marker></defs></svg>`;
   }
 
   /* ---------- optimise tab ---------- */
@@ -145,12 +100,15 @@
     state.result = res;
     const saved = res.current.totalG - res.optimised.totalG;
     const pct = res.current.totalG > 0 ? (saved / res.current.totalG) * 100 : 0;
-    $("r-name").textContent = input.name;
-    $("r-saved-pct").textContent = nf(pct, 0);
+    $("r-saved-pct").textContent = "−" + nf(pct, 0) + "%";
     $("r-saved-g").textContent = grams(saved);
     $("r-cur").textContent = grams(res.current.totalG);
     $("r-opt").textContent = grams(res.optimised.totalG);
-    renderViz(res);
+    const round = input.shape === "bottle" || input.shape === "tube";
+    Viewer3D.update({ L: input.L, W: input.W, H: input.H, round, model: state.preset.model }, res, input.material, input.form === "liquid");
+    $("r-cur-d").textContent = dimText(res.current.outer);
+    $("r-opt-d").textContent = dimText(res.optimised.outer);
+    $("fitnote").textContent = `Fit check: the product (${input.L} × ${input.W} × ${input.H} mm) still fits, with at least ${res.optimised.gap} mm of space per side plus the ${MATERIALS[input.material].t} mm wall.`;
 
     $("levers").innerHTML = res.levers.length
       ? res.levers.map((l, i) => `<div class="lever"><div class="n">${i + 1}</div><div class="t"><b>${esc(l.label)}</b><span>${esc(l.detail)}</span></div><div class="v">−${grams(l.saved)}</div></div>`).join("")
@@ -172,7 +130,7 @@
     card.innerHTML = `<div class="recy-head"><div class="recy-icon">${STATUS_ICON[rec.s]}</div><div>
         <h2>${STATUS_TEXT[rec.s]} in ${c.flag} ${c.name}</h2>
         <p>${msg}</p><p class="muted small">${esc(rec.note)}</p>
-        ${rec.s !== "yes" && alts.length ? `<div class="eyebrow">Suggested alternatives, recyclable in ${c.name}:</div><div class="alts">${alts.map((a) => `<button class="alt" data-mat="${a.key}"><b>${MATERIALS[a.key].icon} ${MATERIALS[a.key].short}</b><span>${grams(a.grams)} · ${co2(a.co2)} per pack</span></button>`).join("")}</div>` : ""}
+        ${rec.s !== "yes" && alts.length ? `<div class="eyebrow">Try instead (same kind of pack):</div><div class="alts">${alts.map((a) => `<button class="alt" data-mat="${a.key}"><b>${MATERIALS[a.key].icon} ${MATERIALS[a.key].short}</b><span>${a.status === "yes" ? "Recyclable here" : "Limited here"} · ${grams(a.grams)} per pack</span></button>`).join("")}</div>` : ""}
         <div class="src" style="margin-top:10px">Source: ${srcLinks}</div></div></div>`;
     card.querySelectorAll(".alt").forEach((b) =>
       b.addEventListener("click", () => {
@@ -183,27 +141,18 @@
       })
     );
 
-    // material comparison
-    rows.sort((x, y) => x.co2 - y.co2);
-    const bestKey = (rows.find((r) => r.status === "yes") || {}).key;
-    $("mtable").innerHTML =
-      `<tr><th>Material</th><th>Best shape</th><th class="num">Pack weight</th><th class="num">CO₂e / pack</th><th class="num">Cost / pack</th><th>In ${esc(c.name)}</th></tr>` +
-      rows.map((r) => `<tr class="${r.key === input.material ? "current" : r.key === bestKey ? "best" : ""}">
-        <td>${MATERIALS[r.key].icon} ${esc(MATERIALS[r.key].name)}${r.key === input.material ? '<span class="tag">yours</span>' : ""}${r.key === bestKey && r.key !== input.material ? '<span class="tag">recommended</span>' : ""}</td>
-        <td>${SHAPES[r.shape].name}</td><td class="num">${grams(r.grams)}</td><td class="num">${co2(r.co2)}</td>
-        <td class="num">${money(r.cost * c.perUsd)}</td><td><span class="pill ${r.status}">${STATUS_TEXT[r.status]}</span></td></tr>`).join("");
   }
 
   /* ---------- calculator ---------- */
   function defaultRows() {
     return ["kitkat4", "nescafe", "purelife"].map((id) => {
       const p = PRESETS.find((x) => x.id === id);
-      const r = optimise({ ...p, form: id === "purelife" ? "liquid" : id === "nescafe" ? "powder" : "solid", fragile: id === "kitkat4", allowShape: true, allowClosure: true });
+      const r = optimise({ ...p, allowShape: false, allowClosure: true });
       return { id: Math.random().toString(36).slice(2, 8), name: p.name, material: p.material, savedG: +(r.current.totalG - r.optimised.totalG).toFixed(2), optG: +r.optimised.totalG.toFixed(2), volume: p.volume };
     });
   }
   if (!state.rows) state.rows = defaultRows();
-  const saveRows = () => localStorage.setItem("naqaa.rows", JSON.stringify(state.rows));
+  const saveRows = () => localStorage.setItem("naqaa.rows2", JSON.stringify(state.rows));
 
   function renderCalc() {
     const c = country();
@@ -381,15 +330,20 @@
     renderAll();
     toast(`Market set to ${country().flag} ${country().name}`);
   });
-  $("preset").addEventListener("change", (e) => {
-    loadPreset(e.target.value);
+  $("presets").addEventListener("click", (e) => {
+    const b = e.target.closest(".preset");
+    if (!b) return;
+    loadPreset(b.dataset.id);
+    Viewer3D.reset();
     renderOptimise();
     renderPassportSelect();
   });
+  document.querySelectorAll("[data-show]").forEach((cb) => cb.addEventListener("change", () => Viewer3D.toggle(cb.dataset.show, cb.checked)));
+  $("resetView").addEventListener("click", () => Viewer3D.reset());
   $("material").addEventListener("change", () => { refreshShapes($("shape").value); renderOptimise(); renderPassportSelect(); });
   $("form").addEventListener("change", () => { refreshShapes($("shape").value); renderOptimise(); });
   $("inputs").addEventListener("input", (e) => {
-    if (e.target.id === "material" || e.target.id === "form" || e.target.id === "preset") return;
+    if (e.target.id === "material" || e.target.id === "form") return;
     $("gapv").textContent = $("gap").value;
     renderOptimise();
   });
@@ -426,8 +380,8 @@
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => switchTab(t.dataset.tab)));
 
   /* ---------- init ---------- */
+  Viewer3D.init($("viewer"));
   loadPreset("kitkatbox");
-  $("preset").value = "kitkatbox";
   $("gapv").textContent = $("gap").value;
   renderData();
   renderAll();
