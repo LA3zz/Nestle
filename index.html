@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NAQAA · Smarter, recyclable packaging for the GCC</title>
+  <meta name="description" content="NAQAA optimises packaging to use the least material, checks recyclability in each GCC country, calculates savings and issues a QR Pack Passport." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c8 7 13 14 13 21a13 13 0 0 1-26 0C7 17 12 10 20 3z" fill="currentColor"/><path d="M20 12v24M20 22l-6-5M20 28l6-5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">NAQAA <span class="ar">نقاء</span></div>
+        <div class="brand-tag">Less packaging. Truly recyclable. Built for the GCC.</div>
+      </div>
+    </div>
+    <div class="country">
+      <label for="country">Your market</label>
+      <select id="country"></select>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="optimise">① Optimise</button>
+    <button class="tab" data-tab="calc">② Savings calculator</button>
+    <button class="tab" data-tab="passport">③ Pack Passport</button>
+    <button class="tab" data-tab="data">GCC recycling data</button>
+  </nav>
+
+  <main>
+    <!-- OPTIMISE -->
+    <section id="tab-optimise" class="panel active">
+      <div class="grid-2">
+        <form id="inputs" class="card inputs" autocomplete="off">
+          <h2>Product & pack</h2>
+          <label>Start from a product
+            <select id="preset"></select>
+          </label>
+          <label>Product name
+            <input id="pname" type="text" />
+          </label>
+          <div class="row3">
+            <label>Length (mm)<input id="L" type="number" min="1" step="1" /></label>
+            <label>Width (mm)<input id="W" type="number" min="1" step="1" /></label>
+            <label>Height (mm)<input id="H" type="number" min="1" step="1" /></label>
+          </div>
+          <div class="row2">
+            <label>Product form
+              <select id="form">
+                <option value="solid">Solid (bar, box, tray)</option>
+                <option value="powder">Powder / granules</option>
+                <option value="liquid">Liquid</option>
+              </select>
+            </label>
+            <label>Fragility
+              <select id="fragile">
+                <option value="0">Robust (chocolate, carton, powder)</option>
+                <option value="1">Fragile (glass, biscuits, wafer)</option>
+              </select>
+            </label>
+          </div>
+          <h3>Today's pack</h3>
+          <div class="row2">
+            <label>Pack material<select id="material"></select></label>
+            <label>Pack shape<select id="shape"></select></label>
+          </div>
+          <div class="row2">
+            <label>Closure
+              <select id="closure">
+                <option value="one">One part (integrated)</option>
+                <option value="lid">Base + lid</option>
+                <option value="multi">Multi-part (lid + insert)</option>
+              </select>
+            </label>
+            <label>Filling<select id="filling"></select></label>
+          </div>
+          <label>Empty space around product today: <b><span id="gapv"></span> mm</b> per side
+            <input id="gap" type="range" min="1" max="30" step="1" />
+          </label>
+          <div class="toggles">
+            <label class="chk"><input id="allowShape" type="checkbox" checked /> Let NAQAA change the shape</label>
+            <label class="chk"><input id="allowClosure" type="checkbox" checked /> Let NAQAA simplify the closure</label>
+          </div>
+        </form>
+
+        <div class="results">
+          <div class="card hero">
+            <div class="hero-top">
+              <div>
+                <div class="eyebrow">Optimised pack for <span id="r-name"></span></div>
+                <div class="big"><span id="r-saved-pct">0</span>% <small>less material</small></div>
+                <div class="sub"><b id="r-saved-g"></b> saved on every pack</div>
+              </div>
+              <div class="compare">
+                <div class="cmp"><span>Today</span><b id="r-cur"></b></div>
+                <div class="arrow">→</div>
+                <div class="cmp good"><span>NAQAA</span><b id="r-opt"></b></div>
+              </div>
+            </div>
+            <div class="viz" id="viz"></div>
+            <div class="levers" id="levers"></div>
+            <div class="actions">
+              <button class="btn" id="addCalc">＋ Add to savings calculator</button>
+              <button class="btn ghost" id="makePassport">Create Pack Passport</button>
+            </div>
+          </div>
+
+          <div class="card recy" id="recy"></div>
+
+          <div class="card">
+            <h2>Material options in <span class="cname"></span></h2>
+            <p class="muted">Each material optimised for this product. Ranked by carbon footprint per pack.</p>
+            <div class="tablewrap"><table class="mtable" id="mtable"></table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALCULATOR -->
+    <section id="tab-calc" class="panel">
+      <div class="card">
+        <div class="head-row">
+          <div>
+            <h2>Bulk savings calculator</h2>
+            <p class="muted">Enter how many units you produce each month. NAQAA totals the material, money and CO₂ saved per unit, per month and per year in <span class="cname"></span>.</p>
+          </div>
+          <button class="btn" id="addRow">＋ Add product</button>
+        </div>
+        <div class="tablewrap"><table class="ctable" id="ctable"></table></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="card">
+        <h2>Material saved per year, by product</h2>
+        <div id="bars" class="bars"></div>
+      </div>
+    </section>
+
+    <!-- PASSPORT -->
+    <section id="tab-passport" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Pack Passport</h2>
+          <p class="muted">Every pack gets a QR code. Scanning it opens a page that tells shoppers and sorters what the pack is made of, how much it weighs and whether it is recyclable in their country.</p>
+          <label>Product
+            <select id="ppSelect"></select>
+          </label>
+          <div class="pp-actions">
+            <a class="btn" id="ppOpen" target="_blank" rel="noopener">Open passport page ↗</a>
+            <button class="btn ghost" id="ppDownload">Download QR (PNG)</button>
+          </div>
+          <p class="muted small">The QR code holds all passport data in the link, so it works without a database.</p>
+        </div>
+        <div class="card passport-card" id="ppCard"></div>
+      </div>
+    </section>
+
+    <!-- DATA -->
+    <section id="tab-data" class="panel">
+      <div class="card">
+        <h2>Can it be recycled locally?</h2>
+        <p class="muted">Local recycling routes for packaging materials across the six GCC countries, compiled from public sources. Hover a cell for details. Check with local recyclers before commercial decisions.</p>
+        <div class="legend"><span class="pill yes">Local recycler</span><span class="pill limited">Collected / exported / planned</span><span class="pill no">No local route found</span></div>
+        <div class="tablewrap"><table class="dtable" id="dtable"></table></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Assumptions</h2>
+          <div class="tablewrap"><table class="atable" id="atable"></table></div>
+          <p class="muted small">Areal weights, prices and carbon factors are indicative values for a demo. Carbon factors are cradle-to-gate and in the range of UK DESNZ material-use factors. Currency conversions use the GCC fixed USD pegs.</p>
+        </div>
+        <div class="card">
+          <h2>Sources</h2>
+          <ol class="sources" id="sources"></ol>
+          <h3>Credits</h3>
+          <p class="muted small">QR codes: <a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> by Kazuhiko Arase (MIT). Built with help from Claude (Anthropic). Nestlé product names are used only as illustrative examples. Their dimensions are estimates, not Nestlé data.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>NAQAA · NextGen Founders 2026 · Track 2 Circular Materials</footer>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
