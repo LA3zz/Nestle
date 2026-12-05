@@ -1,7 +1,7 @@
 /* NAQAA optimisation engine: geometric pack model + lever-by-lever optimiser. */
 
 /* Smallest realistic clearance per side (mm) so the product still goes in on a filling line. */
-const MIN_GAP = { box: 3, tube: 3, bottle: 2, pouch: 4 };
+const MIN_GAP = { box: 1.5, tube: 1.5, bottle: 1, pouch: 2 };
 
 function isRound(L, W) {
   return Math.abs(L - W) < 1;
@@ -109,7 +109,7 @@ function optimise(input) {
     }
   }
   // 2. tight fit
-  step("Right-size the pack", `Cut clearance to ${MIN_GAP[spec.shape]} mm per side`, { gap: MIN_GAP[spec.shape] });
+  step("Right-size the pack", `Cut empty space to ${MIN_GAP[spec.shape]} mm per side, the safe minimum for this pack`, { gap: Math.min(spec.gap, MIN_GAP[spec.shape]) });
   // 3. closure
   if (input.allowClosure) {
     const c = simplerClosure(spec.shape, spec.closure);

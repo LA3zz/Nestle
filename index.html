@@ -3,186 +3,229 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NAQAA · Smarter, recyclable packaging for the GCC</title>
-  <meta name="description" content="NAQAA optimises packaging to use the least material, checks recyclability in each GCC country, calculates savings and issues a QR Pack Passport." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>" />
+  <title>NAQAA by LEADERS · Smarter, recyclable packaging for the GCC</title>
+  <meta name="description" content="NAQAA optimises packaging to use the least material, checks recyclability in each GCC country, calculates savings and issues a QR Pack Passport. Built by team LEADERS." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230f7a4f'/%3E%3Cpath d='M20 7c6 5 9 10 9 15a9 9 0 0 1-18 0c0-5 3-10 9-15z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:ital,wght@0,700;0,800;0,900;1,800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo">
-        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c8 7 13 14 13 21a13 13 0 0 1-26 0C7 17 12 10 20 3z" fill="currentColor"/><path d="M20 12v24M20 22l-6-5M20 28l6-5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
-      </div>
-      <div>
-        <div class="brand-name">NAQAA <span class="ar">نقاء</span></div>
-        <div class="brand-tag">Less packaging. Truly recyclable. Built for the GCC.</div>
-      </div>
-    </div>
-    <div class="country">
-      <label for="country">Your market</label>
-      <select id="country"></select>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+      <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12v5M8 16h2M12 16h2"/></symbol>
+      <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.01"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></symbol>
+      <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+      <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="nav" id="nav">
+    <div class="nav-in">
+      <a class="brand" href="#top">
+        <span class="mark"><svg viewBox="0 0 40 40"><path d="M20 6c7 6 10.5 11.5 10.5 17a10.5 10.5 0 0 1-21 0C9.5 17.5 13 12 20 6z" fill="currentColor"/><path d="M20 15v18M20 24l-5-4M20 29l5-4" stroke="#0f7a4f" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>
+        <span class="bt"><b>NAQAA</b><small>by LEADERS</small></span>
+      </a>
+      <nav class="links" id="links">
+        <a href="#optimiser">Optimiser</a>
+        <a href="#savings">Savings</a>
+        <a href="#passport">Pack Passport</a>
+        <a href="#data">Recycling data</a>
+        <a href="#team">Team</a>
+      </nav>
+      <label class="market"><span>Market</span><select id="country"></select></label>
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="optimise">① Optimise</button>
-    <button class="tab" data-tab="calc">② Savings calculator</button>
-    <button class="tab" data-tab="passport">③ Pack Passport</button>
-    <button class="tab" data-tab="data">Sources</button>
-  </nav>
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span><span class="grid"></span></div>
+    <div class="hero-in">
+      <div class="hero-copy">
+        <div class="eyebrow light reveal">NextGen Founders 2026 · Track 2 · Circular Materials</div>
+        <h1 class="reveal d1">Pack less.<br /><span>Recycle right.</span></h1>
+        <p class="lead reveal d2">NAQAA (نقاء, "purity") finds the lightest pack that still fits your product, checks whether it can be recycled in your GCC market, and shows the material, money and CO₂ you save.</p>
+        <div class="cta reveal d3">
+          <a class="btn primary" href="#optimiser">Optimise a pack <svg class="ic"><use href="#i-arrow"/></svg></a>
+          <a class="btn glass" href="#data">See the GCC recycling map</a>
+        </div>
+        <div class="stats reveal d4">
+          <div><b data-count="6">0</b><span>GCC markets</span></div>
+          <div><b data-count="9">0</b><span>pack materials</span></div>
+          <div><b data-count="16">0</b><span>public data sources</span></div>
+        </div>
+      </div>
+      <div class="hero-stage reveal d2"><div id="heroViewer" class="hero-viewer"></div><div class="hero-tag">Live 3D · drag to turn</div></div>
+    </div>
+    <div class="ticker" aria-hidden="true"><div class="ticker-in" id="ticker"></div></div>
+  </section>
 
-  <main>
-    <!-- OPTIMISE -->
-    <section id="tab-optimise" class="panel active">
-      <div class="presets" id="presets"></div>
-      <div class="grid-2">
-        <form id="inputs" class="card inputs" autocomplete="off">
-          <h2>Your product</h2>
-          <label>Name
-            <input id="pname" type="text" />
-          </label>
+  <section class="band how" id="how">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">How it works</div><h2>From product size to a smarter, recyclable pack in seconds</h2></div>
+      <div class="steps">
+        <article class="step reveal"><span class="sn">01</span><svg class="ic lg"><use href="#i-cube"/></svg><h3>Right-size</h3><p>Enter the product or pick one. NAQAA trims empty space within a realistic 0.1 to 5 mm, never below what the product needs.</p></article>
+        <article class="step reveal d1"><span class="sn">02</span><svg class="ic lg"><use href="#i-globe"/></svg><h3>Check the market</h3><p>See whether the material has a local recycler in your GCC country, with alternatives when it does not.</p></article>
+        <article class="step reveal d2"><span class="sn">03</span><svg class="ic lg"><use href="#i-calc"/></svg><h3>Count the savings</h3><p>Material, money and CO₂ per unit, per month and per year, across your whole product range.</p></article>
+        <article class="step reveal d3"><span class="sn">04</span><svg class="ic lg"><use href="#i-qr"/></svg><h3>Pack Passport</h3><p>A QR code on every pack tells shoppers and sorters what it is made of and which bin it goes in.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band opt" id="optimiser">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">Optimiser</div><h2>Choose a product and watch the pack shrink to fit</h2></div>
+      <div class="pickers reveal" id="presets"></div>
+      <div class="workspace">
+        <form id="inputs" class="panel-card inputs reveal" autocomplete="off">
+          <h3 class="ph">Product details <small class="unit">sizes in mm</small></h3>
+          <div id="customBox" class="custom-box">
+            <label>Pack type<select id="template"></select></label>
+            <label>Label colour<input id="color" type="color" value="#1f8a5b" /></label>
+          </div>
+          <label>Name<input id="pname" type="text" /></label>
           <div class="row3">
-            <label>Length (mm)<input id="L" type="number" min="5" step="1" /></label>
-            <label>Width (mm)<input id="W" type="number" min="5" step="1" /></label>
-            <label>Height (mm)<input id="H" type="number" min="1" step="1" /></label>
+            <label>Length<input id="L" type="number" min="5" step="1" /></label>
+            <label>Width<input id="W" type="number" min="5" step="1" /></label>
+            <label>Height<input id="H" type="number" min="1" step="1" /></label>
           </div>
           <label>Pack material<select id="material"></select></label>
+          <label class="range">Empty space around the product today <output id="gapv"></output>
+            <input id="gap" type="range" min="0.1" max="5" step="0.1" />
+            <span class="scale"><i>0.1 mm</i><i>5 mm</i></span>
+          </label>
           <details class="more">
             <summary>More options</summary>
             <div class="row2">
-              <label>Product type
-                <select id="form">
-                  <option value="solid">Solid</option>
-                  <option value="powder">Powder</option>
-                  <option value="liquid">Liquid</option>
-                </select>
-              </label>
-              <label>Fragile?
-                <select id="fragile">
-                  <option value="0">No</option>
-                  <option value="1">Yes</option>
-                </select>
-              </label>
+              <label>Product type<select id="form"><option value="solid">Solid</option><option value="powder">Powder</option><option value="liquid">Liquid</option></select></label>
+              <label>Fragile?<select id="fragile"><option value="0">No</option><option value="1">Yes</option></select></label>
             </div>
             <div class="row2">
-              <label>Pack shape<select id="shape"></select></label>
-              <label>Closure
-                <select id="closure">
-                  <option value="one">One part</option>
-                  <option value="lid">Base + lid</option>
-                  <option value="multi">Lid + insert</option>
-                </select>
-              </label>
+              <label>Closure<select id="closure"><option value="one">One part</option><option value="lid">Base + lid</option><option value="multi">Lid + insert</option></select></label>
+              <label>Filling<select id="filling"></select></label>
             </div>
-            <label>Filling<select id="filling"></select></label>
-            <label>Space around product today: <b><span id="gapv"></span> mm</b> per side
-              <input id="gap" type="range" min="1" max="30" step="1" />
-            </label>
             <label class="chk"><input id="allowClosure" type="checkbox" checked /> Allow a simpler closure</label>
           </details>
         </form>
 
-        <div class="results">
-          <div class="card stage">
-            <div class="stage-head">
-              <div class="toggles3">
-                <label class="chip"><input type="checkbox" data-show="product" checked /> Product</label>
-                <label class="chip grey"><input type="checkbox" data-show="today" checked /> Today's pack</label>
-                <label class="chip green"><input type="checkbox" data-show="naqaa" checked /> NAQAA pack</label>
+        <div class="stage-col">
+          <div class="panel-card stage reveal d1">
+            <div class="stage-bar">
+              <div class="seg">
+                <button type="button" class="seg-b on" data-show="today">Today's pack</button>
+                <button type="button" class="seg-b on" data-show="naqaa">NAQAA pack</button>
+                <button type="button" class="seg-b" data-show="inside"><svg class="ic"><use href="#i-eye"/></svg> See inside</button>
               </div>
-              <button class="btn ghost sm" id="resetView" type="button">Reset view</button>
+              <button type="button" class="seg-b solo" id="replay"><svg class="ic"><use href="#i-rotate"/></svg> Replay</button>
             </div>
-            <div class="viewer" id="viewer"><div class="hint">Drag to rotate · scroll to zoom</div></div>
-            <div class="scorebar">
-              <div class="cmp"><span>Today</span><b id="r-cur"></b><em id="r-cur-d"></em></div>
-              <div class="arrow">→</div>
-              <div class="cmp good"><span>NAQAA</span><b id="r-opt"></b><em id="r-opt-d"></em></div>
-              <div class="saved"><b id="r-saved-pct"></b><span>less material · <b id="r-saved-g"></b> per pack</span></div>
+            <div class="viewer" id="viewer"><div class="hint">Drag to rotate · scroll to zoom</div><div class="legend3"><span><i class="dash"></i>Today</span><span><i class="solid"></i>NAQAA</span></div></div>
+            <div class="score">
+              <div class="sc"><span>Today</span><b id="r-cur"></b><em id="r-cur-d"></em></div>
+              <svg class="ic arrow"><use href="#i-arrow"/></svg>
+              <div class="sc good"><span>NAQAA</span><b id="r-opt"></b><em id="r-opt-d"></em></div>
+              <div class="saved"><b id="r-saved-pct"></b><span><b id="r-saved-g"></b> less per pack</span></div>
             </div>
             <div class="levers" id="levers"></div>
-            <p class="muted small fitnote" id="fitnote"></p>
+            <p class="fit" id="fitnote"></p>
             <div class="actions">
-              <button class="btn" id="addCalc" type="button">＋ Add to calculator</button>
-              <button class="btn ghost" id="makePassport" type="button">Create Pack Passport</button>
+              <button class="btn primary" id="addCalc" type="button"><svg class="ic"><use href="#i-plus"/></svg> Add to savings</button>
+              <button class="btn outline" id="makePassport" type="button"><svg class="ic"><use href="#i-qr"/></svg> Create Pack Passport</button>
             </div>
           </div>
-          <div class="card recy" id="recy"></div>
+          <div class="panel-card recy reveal" id="recy"></div>
         </div>
-      </div>
-    </section>
 
-    <!-- CALCULATOR -->
-    <section id="tab-calc" class="panel">
-      <div class="card">
-        <div class="head-row">
-          <div>
-            <h2>Bulk savings calculator</h2>
-            <p class="muted">Enter how many units you produce each month. NAQAA totals the material, money and CO₂ saved per unit, per month and per year in <span class="cname"></span>.</p>
-          </div>
-          <button class="btn" id="addRow">＋ Add product</button>
-        </div>
-        <div class="tablewrap"><table class="ctable" id="ctable"></table></div>
+        <aside class="panel-card ai reveal d2" id="ai">
+          <div class="ai-head"><span class="ai-badge"><svg class="ic"><use href="#i-spark"/></svg></span><div><h3>NAQAA Assistant</h3><small>Reads your pack and suggests what to change</small></div></div>
+          <div class="ai-log" id="aiLog"></div>
+          <div class="ai-chips" id="aiChips"></div>
+          <form class="ai-input" id="aiForm"><input id="aiText" type="text" placeholder="Ask about this pack…" /><button class="btn icon primary" aria-label="Send"><svg class="ic"><use href="#i-send"/></svg></button></form>
+        </aside>
       </div>
+    </div>
+  </section>
+
+  <section class="band savings" id="savings">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">Savings calculator</div><h2>What it adds up to across your range</h2><p>Enter how many units you make each month. NAQAA totals the material, money and CO₂ saved in <span class="cname"></span>.</p></div>
       <div class="kpis" id="kpis"></div>
-      <div class="card">
-        <h2>Material saved per year, by product</h2>
-        <div id="bars" class="bars"></div>
+      <div class="panel-card reveal">
+        <div class="tbl-head"><h3 class="ph">Products</h3><button class="btn outline sm" id="addRow" type="button"><svg class="ic"><use href="#i-plus"/></svg> Add product</button></div>
+        <div class="tablewrap"><table class="ctable" id="ctable"></table></div>
+        <div class="bars" id="bars"></div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- PASSPORT -->
-    <section id="tab-passport" class="panel">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Pack Passport</h2>
-          <p class="muted">Every pack gets a QR code. Scanning it opens a page that tells shoppers and sorters what the pack is made of, how much it weighs and whether it is recyclable in their country.</p>
-          <label>Product
-            <select id="ppSelect"></select>
-          </label>
-          <div class="pp-actions">
-            <a class="btn" id="ppOpen" target="_blank" rel="noopener">Open passport page ↗</a>
-            <button class="btn ghost" id="ppDownload">Download QR (PNG)</button>
-          </div>
-          <p class="muted small">The QR code holds all passport data in the link, so it works without a database.</p>
+  <section class="band passport" id="passport">
+    <div class="wrap pp-grid">
+      <div class="reveal">
+        <div class="eyebrow light">Pack Passport</div>
+        <h2>Every pack tells you where it goes</h2>
+        <p class="lead">Each pack gets a QR code. Scanning it opens a page with the material, weight and whether it can be recycled in the shopper's GCC country.</p>
+        <label class="pp-sel">Product<select id="ppSelect"></select></label>
+        <div class="cta">
+          <a class="btn primary" id="ppOpen" target="_blank" rel="noopener">Open passport page <svg class="ic"><use href="#i-ext"/></svg></a>
+          <button class="btn glass" id="ppDownload" type="button"><svg class="ic"><use href="#i-download"/></svg> Download QR</button>
         </div>
-        <div class="card passport-card" id="ppCard"></div>
       </div>
-    </section>
+      <div class="pp-card reveal d1" id="ppCard"></div>
+    </div>
+  </section>
 
-    <!-- DATA -->
-    <section id="tab-data" class="panel">
-      <div class="card">
-        <h2>Can it be recycled locally?</h2>
-        <p class="muted">Local recycling routes for packaging materials across the six GCC countries, compiled from public sources. Hover a cell for details. Check with local recyclers before commercial decisions.</p>
-        <div class="legend"><span class="pill yes">Local recycler</span><span class="pill limited">Collected / exported / planned</span><span class="pill no">No local route found</span></div>
+  <section class="band data" id="data">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">GCC recycling data</div><h2>Can it be recycled locally?</h2><p>Local recycling routes for packaging materials across the six GCC countries, compiled from public sources. Hover a cell for details.</p></div>
+      <div class="panel-card reveal">
+        <div class="legend"><span class="pill yes">Local recycler</span><span class="pill limited">Collected, exported or planned</span><span class="pill no">No local route found</span></div>
         <div class="tablewrap"><table class="dtable" id="dtable"></table></div>
       </div>
-      <div class="grid-2">
-        <div class="card">
-          <h2>Assumptions</h2>
-          <div class="tablewrap"><table class="atable" id="atable"></table></div>
-          <p class="muted small">Areal weights, prices and carbon factors are indicative values for a demo. Carbon factors are cradle-to-gate and in the range of UK DESNZ material-use factors. Currency conversions use the GCC fixed USD pegs.</p>
-        </div>
-        <div class="card">
-          <h2>Sources</h2>
-          <ol class="sources" id="sources"></ol>
-          <h3>Credits</h3>
-          <p class="muted small">QR codes: <a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> by Kazuhiko Arase (MIT). 3D view: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Built with help from Claude (Anthropic). Nestlé product names are used only as illustrative examples. Their dimensions are estimates, not Nestlé data.</p>
-        </div>
+      <div class="two reveal">
+        <details class="panel-card"><summary>Assumptions</summary><div class="tablewrap"><table class="atable" id="atable"></table></div><p class="small muted">Areal weights, prices and carbon factors are indicative demo values. Carbon factors are cradle-to-gate and in the range of UK DESNZ material-use factors. Currencies use the fixed GCC USD pegs.</p></details>
+        <details class="panel-card"><summary>Sources and credits</summary><ol class="sources" id="sources"></ol><p class="small muted">3D: three.js (MIT). QR codes: qrcode-generator by Kazuhiko Arase (MIT). The NAQAA Assistant is a built-in rule-based engine that reads the app's own calculations. Built with help from Claude (Anthropic). Nestlé product names are illustrative examples only; pack artwork is simplified and drawn by NAQAA, and dimensions are estimates, not Nestlé data.</p></details>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
 
-  <footer>NAQAA · NextGen Founders 2026 · Track 2 Circular Materials</footer>
+  <section class="band team" id="team">
+    <div class="wrap team-in reveal">
+      <div class="eyebrow light">The team</div>
+      <div class="team-name">LEADERS</div>
+      <p class="lead">We built NAQAA for the NextGen Founders hackathon by Nestlé, QSTP and Earthna, to help GCC brands use less packaging and make sure what is left can be recycled where it is sold.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <span><b>NAQAA</b> by LEADERS</span>
+      <span>NextGen Founders 2026 · Track 2 Circular Materials · Doha, Qatar</span>
+    </div>
+  </footer>
 
   <div id="toast" class="toast"></div>
 
   <script src="vendor/qrcode.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/engine.js"></script>
   <script src="vendor/three.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/labels.js"></script>
   <script src="js/viewer.js"></script>
+  <script src="js/assistant.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

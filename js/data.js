@@ -84,47 +84,47 @@ const COUNTRIES = [
  * price in USD/kg (indicative converter prices), co2 in kg CO2e per kg material (cradle to gate, indicative) */
 const MATERIALS = {
   paperboard: {
-    name: "Paperboard (carton)", short: "Paperboard", icon: "📦", color: "#b08550",
+    name: "Paperboard (carton)", short: "Paperboard", color: "#b08550",
     shapes: ["box", "tube"], std: 350, light: 315, t: 0.5, price: 1.1, co2: 0.9,
     alts: ["pp", "liquidcarton"], bin: "Paper & cardboard",
   },
   pet: {
-    name: "PET plastic", short: "PET", icon: "🧴", color: "#4aa3df",
+    name: "PET plastic", short: "PET", color: "#4aa3df",
     shapes: ["bottle", "box"], std: 300, light: 265, t: 0.22, price: 1.4, co2: 2.2,
     alts: ["aluminium", "glass", "pp"], bin: "Plastic bottles",
   },
   pp: {
-    name: "PP / HDPE rigid plastic", short: "PP / HDPE", icon: "🥡", color: "#7c8cf2",
+    name: "PP / HDPE rigid plastic", short: "PP / HDPE", color: "#7c8cf2",
     shapes: ["box", "bottle"], std: 552, light: 500, t: 0.6, price: 1.3, co2: 1.7,
     alts: ["pet", "paperboard"], bin: "Plastics",
   },
   glass: {
-    name: "Glass", short: "Glass", icon: "🫙", color: "#38b2ac",
+    name: "Glass", short: "Glass", color: "#38b2ac",
     shapes: ["bottle"], std: 5400, light: 4700, t: 2.2, price: 0.7, co2: 1.0,
     alts: ["pet", "aluminium", "tinplate"], bin: "Glass",
   },
   aluminium: {
-    name: "Aluminium", short: "Aluminium", icon: "🥫", color: "#a0aec0",
+    name: "Aluminium", short: "Aluminium", color: "#a0aec0",
     shapes: ["bottle"], std: 270, light: 255, t: 0.1, price: 3.6, co2: 9.0,
     alts: ["pet", "tinplate"], bin: "Metal cans",
   },
   tinplate: {
-    name: "Tinplate steel", short: "Tinplate", icon: "🥫", color: "#718096",
+    name: "Tinplate steel", short: "Tinplate", color: "#718096",
     shapes: ["bottle"], std: 1570, light: 1450, t: 0.2, price: 1.4, co2: 2.4,
     alts: ["aluminium", "pp"], bin: "Metal cans",
   },
   liquidcarton: {
-    name: "Liquid carton (paper/PE/alu)", short: "Liquid carton", icon: "🧃", color: "#d69e2e",
+    name: "Liquid carton (paper/PE/alu)", short: "Liquid carton", color: "#d69e2e",
     shapes: ["box"], std: 430, light: 410, t: 0.4, price: 2.2, co2: 1.3,
     alts: ["pet", "paperboard"], bin: "Cartons",
   },
   laminate: {
-    name: "Multilayer flexible film", short: "Multilayer film", icon: "🍫", color: "#e53e3e",
+    name: "Multilayer flexible film", short: "Multilayer film", color: "#e53e3e",
     shapes: ["pouch"], std: 60, light: 54, t: 0.06, price: 4.0, co2: 3.0,
     alts: ["monopp", "paperboard"], bin: "General waste",
   },
   monopp: {
-    name: "Mono-material PP film", short: "Mono-PP film", icon: "🛍️", color: "#805ad5",
+    name: "Mono-material PP film", short: "Mono-PP film", color: "#805ad5",
     shapes: ["pouch"], std: 50, light: 45, t: 0.05, price: 2.6, co2: 1.8,
     alts: ["paperboard"], bin: "Soft plastics",
   },
@@ -219,15 +219,3 @@ const RECYCLING = {
     monopp: { s: "limited", note: "Clean PP film can be recycled when separated, but collection is limited.", src: ["omanSector"] },
   },
 };
-
-/* Nestle-style presets. Dimensions are illustrative estimates of the contents of typical retail packs,
- * not Nestle data. curGap = clearance per side in today's pack (mm). */
-const PRESETS = [
-  { id: "kitkat4", name: "KitKat 4-Finger bar", icon: "🍫", L: 95, W: 42, H: 13, form: "solid", fragile: true, material: "laminate", shape: "pouch", closure: "one", filling: "none", curGap: 6, volume: 2000000, model: { type: "fingers", n: 4, color: "#6b3a1f" } },
-  { id: "kitkatbox", name: "KitKat box of 9", icon: "📦", L: 150, W: 95, H: 55, form: "solid", fragile: true, material: "paperboard", shape: "box", closure: "one", filling: "none", curGap: 10, volume: 250000, model: { type: "grid", nx: 3, ny: 3, color: "#d6001c" } },
-  { id: "nescafe", name: "Nescafé 200 g jar", icon: "☕", L: 82, W: 82, H: 118, form: "powder", fragile: false, material: "glass", shape: "bottle", closure: "lid", filling: "none", curGap: 5, volume: 300000, model: { type: "cyl", color: "#4a2c1a" } },
-  { id: "nido", name: "Nido 900 g tin", icon: "🥛", L: 120, W: 120, H: 150, form: "powder", fragile: false, material: "tinplate", shape: "bottle", closure: "multi", filling: "none", curGap: 6, volume: 150000, model: { type: "cyl", color: "#f3ead2" } },
-  { id: "purelife", name: "Pure Life 1.5 L", icon: "💧", L: 84, W: 84, H: 285, form: "liquid", fragile: false, material: "pet", shape: "bottle", closure: "lid", filling: "none", curGap: 3, volume: 1000000, model: { type: "bottle", color: "#7cc8f0" } },
-  { id: "cerelac", name: "Cerelac 400 g box", icon: "🥣", L: 150, W: 55, H: 190, form: "powder", fragile: false, material: "paperboard", shape: "box", closure: "one", filling: "none", curGap: 12, volume: 200000, model: { type: "box", color: "#e8d9b0" } },
-  { id: "custom", name: "Custom product", icon: "✏️", L: 100, W: 60, H: 40, form: "solid", fragile: false, material: "paperboard", shape: "box", closure: "one", filling: "paper", curGap: 10, volume: 100000, model: { type: "auto", color: "#8fa89b" } },
-];
