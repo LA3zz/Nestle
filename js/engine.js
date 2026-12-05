@@ -1,156 +1,159 @@
-/* NAQAA optimisation engine: geometric pack model + lever-by-lever optimiser. */
+/* NAQAA case engine: finds the lightest case or shrink pack for N units, checks weight and pallet fit,
+ * and compares pack counts. Sizes in mm, masses in g unless named kg. */
 
-/* Smallest realistic clearance per side (mm) so the product still goes in on a filling line. */
-const MIN_GAP = { box: 3, tube: 3, bottle: 2, pouch: 4 };
+/* Corrugated board grades: areal weight = liners + 1.3 x fluting (105 g/m2; 1.45 for C flute).
+ * maxKg = contents the case can carry (GWP board grade guide, "B or E 125: 4-6 kg", "BC 125: 10-15 kg",
+ * "BC 300: 40-45 kg"; the 200 grades are interpolated). */
+const BOARD = [
+  { id: "E125", name: "E flute, 125 g liners", gsm: 387, t: 1.5, maxKg: 4 },
+  { id: "B150", name: "B flute, 150 g liners", gsm: 437, t: 3, maxKg: 6 },
+  { id: "C200", name: "C flute, 200 g liners", gsm: 552, t: 4, maxKg: 10 },
+  { id: "BC125", name: "BC double wall, 125 g liners", gsm: 664, t: 6.5, maxKg: 15 },
+  { id: "BC200", name: "BC double wall, 200 g liners", gsm: 889, t: 6.5, maxKg: 25 },
+  { id: "BC300", name: "BC double wall, 300 g liners", gsm: 1189, t: 7, maxKg: 45 },
+];
+/* LDPE shrink film: g/m2 = microns x 0.92 (density). Load limits are indicative. */
+const FILM = [
+  { id: "F40", name: "40 µm shrink film", gsm: 37, t: 0.04, maxKg: 6 },
+  { id: "F50", name: "50 µm shrink film", gsm: 46, t: 0.05, maxKg: 10 },
+  { id: "F60", name: "60 µm shrink film", gsm: 55, t: 0.06, maxKg: 15 },
+  { id: "F80", name: "80 µm shrink film", gsm: 74, t: 0.08, maxKg: 25 },
+];
+const LIFT_LIMIT_KG = 23; // OSHA example: 50 lb suggested limit for manual lifting
+const MAX_SIDE = 600; // longest case side a shelf filler can handle (NAQAA rule of thumb)
+const SHELF = { W: 400, D: 450, H: 300 }; // display box must fit one shelf facing (NAQAA rule of thumb)
+const PALLET = { L: 1200, W: 1000, H: 1350 }; // ISO 1200 x 1000 pallet, 1.5 m total height
+const MIN_CASE_GAP = 1; // mm per side
+const COMPARE_COUNTS = [6, 10, 12, 16, 20, 24, 30, 36, 40, 48, 60];
 
-function isRound(L, W) {
-  return Math.abs(L - W) < 1;
+const pickGrade = (list, kg) => list.find((g) => g.maxKg >= kg) || null;
+
+function factorTriples(n) {
+  const out = [];
+  for (let a = 1; a <= n; a++) if (n % a === 0) for (let b = 1; b <= n / a; b++) if ((n / a) % b === 0) out.push([a, b, n / a / b]);
+  return out;
 }
 
-/* Mass model for one pack. Dimensions in mm, areal weight in g/m2. */
-function packModel(p) {
-  const fill = FILLINGS[p.filling] || FILLINGS.none;
-  const g = p.gap + fill.gap;
-  const t = p.t || 0;
-  const a = p.L + 2 * (g + t);
-  const b = p.W + 2 * (g + t);
-  const c = p.H + 2 * (g + t);
-  let area = 0; // mm2
-  let outer;
+/* Unit footprints in each allowed orientation: [x, y(up), z] plus a perm code for the 3D view. */
+function orientations(unit) {
+  if (unit.round) return [{ d: [unit.L, unit.H, unit.W], perm: "LHW" }];
+  const { L, W, H } = unit;
+  const all = [
+    { d: [L, H, W], perm: "LHW" }, { d: [L, W, H], perm: "LWH" }, { d: [H, L, W], perm: "HLW" },
+    { d: [W, H, L], perm: "WHL" }, { d: [W, L, H], perm: "WLH" }, { d: [H, W, L], perm: "HWL" },
+  ];
+  const seen = new Set();
+  return all.filter((o) => { const k = o.d.join("x"); if (seen.has(k)) return false; seen.add(k); return true; });
+}
 
-  if (p.shape === "box") {
-    const top = a * b;
-    const walls = 2 * c * (a + b);
-    if (p.closure === "one") {
-      // tuck-end carton: body + top/bottom + ~half-panel flaps + glue flap
-      area = 2 * top + walls + top + 15 * c;
-    } else if (p.closure === "lid") {
-      area = top + walls + top + 0.4 * walls; // base + telescoping lid
-    } else {
-      area = top + walls + top + 0.4 * walls + top + 0.25 * walls; // + insert tray
-    }
-    outer = { kind: "box", a, b, c };
-  } else if (p.shape === "tube" || p.shape === "bottle") {
-    const d = isRound(p.L, p.W) ? Math.max(a, b) : Math.sqrt(a * a + b * b);
-    const end = (Math.PI * d * d) / 4;
-    const side = Math.PI * d * c;
-    if (p.closure === "one") area = side + 2 * end;
-    else if (p.closure === "lid") area = side + end + end + Math.PI * d * 15;
-    else area = side + end + end + Math.PI * d * 15 + end; // + inner seal / insert
-    if (p.shape === "bottle") area *= 1.08; // shoulder and neck
-    outer = { kind: "round", d, c };
+/* Mass of one pack for a given grid. */
+function packFor(unit, n, format, gap, o, grid) {
+  const [nx, ny, nz] = grid;
+  const kg = (unit.g * n) / 1000;
+  const inner = [nx * o.d[0] + 2 * gap, ny * o.d[1] + 2 * gap, nz * o.d[2] + 2 * gap];
+  const res = { n, format, grid, perm: o.perm, unitD: o.d, contentsKg: kg, parts: [] };
+  if (format === "display" || format === "carton") {
+    const grade = pickGrade(BOARD, kg);
+    if (!grade) return null;
+    const t = grade.t;
+    const [x, y, z] = inner.map((v) => v + 2 * t);
+    const Lc = Math.max(x, z), Wc = Math.min(x, z);
+    let area = (2 * (Lc + Wc) + 35) * (y + Wc); // regular slotted case blank
+    if (format === "display") area *= 1.06; // tear-off front and perforations
+    res.parts.push({ mat: "corrugated", name: grade.name, g: (area / 1e6) * grade.gsm, area });
+    res.grade = grade;
+    res.outer = [x, y, z];
   } else {
-    // flow-wrap / pouch: fin seal 8 mm each side, end seals 12 mm
-    const circ = 2 * (b + c) + 16;
-    const len = a + 24;
-    area = circ * len;
-    outer = { kind: "pouch", a: len, b: b + 8, c };
+    const film = pickGrade(FILM, kg);
+    if (!film) return null;
+    const [x, y, z] = inner;
+    const Lf = Math.max(x, z), Wf = Math.min(x, z);
+    const filmArea = (2 * (Wf + y) + 60) * (Lf + 0.7 * Math.min(Wf, y));
+    res.parts.push({ mat: "ldpe", name: film.name, g: (filmArea / 1e6) * film.gsm, area: filmArea });
+    res.grade = film;
+    let trayH = 0;
+    if (format === "shrinktray") {
+      const tb = kg > 10 ? BOARD[1] : BOARD[0];
+      trayH = Math.min(50, 0.3 * y);
+      const trayArea = (x + 2 * trayH) * (z + 2 * trayH);
+      res.parts.push({ mat: "corrugated", name: "Tray, " + tb.name, g: (trayArea / 1e6) * tb.gsm, area: trayArea });
+      res.tray = { h: trayH, grade: tb };
+    }
+    res.outer = [x, y, z];
   }
+  res.g = res.parts.reduce((s, p) => s + p.g, 0);
+  res.perUnit = res.g / n;
+  res.grossKg = kg + res.g / 1000;
+  res.mainMat = res.parts.slice().sort((a, b) => b.g - a.g)[0].mat;
+  res.flags = [];
+  if (res.grossKg > LIFT_LIMIT_KG) res.flags.push("heavy");
+  if (Math.max(...res.outer) > MAX_SIDE) res.flags.push("long");
+  if (format === "display" && (Math.max(res.outer[0], res.outer[2]) > SHELF.W || Math.min(res.outer[0], res.outer[2]) > SHELF.D || res.outer[1] > SHELF.H)) res.flags.push("shelf");
+  res.ok = res.flags.length === 0;
+  res.pallet = palletFit(res.outer);
+  return res;
+}
 
-  const packG = (area / 1e6) * p.areal;
+function palletFit(outer) {
+  const [x, y, z] = outer;
+  const a = Math.floor(PALLET.L / x) * Math.floor(PALLET.W / z);
+  const b = Math.floor(PALLET.L / z) * Math.floor(PALLET.W / x);
+  const perLayer = Math.max(a, b), layers = Math.floor(PALLET.H / y);
+  const cases = perLayer * layers;
+  return { perLayer, layers, cases, fill: (cases * x * y * z) / (PALLET.L * PALLET.W * PALLET.H) };
+}
 
-  // filling mass
-  let fillG = 0;
-  if (fill.density) {
-    const outerVol = outer.kind === "round" ? (Math.PI * outer.d * outer.d * outer.c) / 4 : a * b * c;
-    const voidVol = Math.max(0, outerVol - p.L * p.W * p.H) / 1e9; // m3
-    fillG = voidVol * fill.density * 1000;
-  } else if (fill.areal) {
-    fillG = ((2 * a * b) / 1e6) * fill.areal;
+/* Best (lightest) pack for n units in a format. Bottles stay upright, at most 2 layers in a case and 1 in film. */
+function bestPack(unit, n, format, gap) {
+  n = Math.max(1, Math.round(n));
+  if (FORMATS[format].rigidOnly && !unit.round) return null;
+  let best = null;
+  for (const o of orientations(unit)) {
+    for (const grid of factorTriples(n)) {
+      if (unit.round && grid[1] > 1) continue; // bottles stand in one layer
+      if (format === "display" && grid[1] > 4) continue; // shoppers take from the front
+      const r = packFor(unit, n, format, gap, o, grid);
+      if (!r) continue;
+      const [x, y, z] = r.outer, foot = Math.max(x, z);
+      if (y > 1.3 * foot || foot > 4 * Math.min(x, z)) continue; // no towers or sticks: they topple on a pallet
+      const score = r.g * (r.ok ? 1 : 1.5);
+      if (!best || score < best._score) { best = r; best._score = score; }
+    }
   }
-
-  return { area, packG, fillG, totalG: packG + fillG, outer, gap: g };
+  return best;
 }
 
-function feasibleShapes(materialKey, form) {
-  const m = MATERIALS[materialKey];
-  return m.shapes.filter((s) => {
-    if (form === "liquid") return s === "bottle" || s === "pouch" || (s === "box" && materialKey === "liquidcarton");
-    if (form === "powder") return s !== "pouch" || materialKey === "laminate" || materialKey === "monopp";
-    return true;
-  });
-}
-
-function simplerClosure(shape, closure) {
-  if (shape === "pouch") return "one";
-  if (closure === "multi") return "lid"; // drop the insert
-  if (closure === "lid" && shape === "box") return "one"; // tuck-end carton instead of telescoping lid
-  return closure;
-}
-
-/* Builds current + optimised packs and a lever-by-lever waterfall. */
-function optimise(input) {
-  const m = MATERIALS[input.material];
-  const base = {
-    L: input.L, W: input.W, H: input.H,
-    shape: input.shape, closure: input.closure, filling: input.filling,
-    gap: input.curGap, areal: m.std, t: m.t,
+/* Today vs NAQAA, with a lever-by-lever change in packaging per unit. */
+function optimiseCase(input) {
+  const unit = { L: input.L, W: input.W, H: input.H, g: input.g, round: !!ROUND[input.template] };
+  const today = bestPack(unit, input.todayN, input.todayFormat, input.gap);
+  const steps = [];
+  let last = today;
+  const step = (label, detail, r) => {
+    if (!r || !last) return;
+    const d = last.perUnit - r.perUnit;
+    if (Math.abs(d) > 0.005) steps.push({ label, detail, saved: d });
+    last = r;
   };
-  const current = packModel(base);
-  const levers = [];
-  let spec = { ...base };
-  let last = current;
-
-  const step = (label, detail, change) => {
-    const next = { ...spec, ...change };
-    const res = packModel(next);
-    if (res.totalG < last.totalG - 0.005) {
-      levers.push({ label, detail, saved: last.totalG - res.totalG });
-      spec = next;
-      last = res;
-    }
-  };
-
-  // 1. filling
-  if (input.filling !== "none") {
-    const target = input.fragile ? "pulp" : "none";
-    if (target !== input.filling) {
-      step("Remove void fill", input.fragile ? "Swap loose fill for a thin moulded-pulp insert" : "A tight-fit pack needs no filling", { filling: target });
-    }
-  }
-  // 2. tight fit
-  step("Right-size the pack", `Cut clearance to ${MIN_GAP[spec.shape]} mm per side`, { gap: MIN_GAP[spec.shape] });
-  // 3. closure
-  if (input.allowClosure) {
-    const c = simplerClosure(spec.shape, spec.closure);
-    if (c !== spec.closure) step("Simplify the closure", `${CLOSURES[spec.closure].name} → ${CLOSURES[c].name}`, { closure: c });
-  }
-  // 5. lightweight grade
-  const pct = Math.round((1 - m.light / m.std) * 100);
-  step("Use a lighter grade", `Thinner ${m.short} that still meets strength needs (−${pct}% g/m², ${m.std} → ${m.light} g/m²)`, { areal: m.light });
-
-  return { current, optimised: last, levers, specCurrent: base, specOpt: spec };
+  const tight = bestPack(unit, input.todayN, input.todayFormat, MIN_CASE_GAP);
+  if (input.gap > MIN_CASE_GAP) step("Right-size the case", `Cut the space around the units from ${input.gap} mm to ${MIN_CASE_GAP} mm per side`, tight);
+  else last = tight;
+  if (input.format !== input.todayFormat) step(`Switch to ${FORMATS[input.format].short.toLowerCase()}`, `${FORMATS[input.todayFormat].name} → ${FORMATS[input.format].name}`, bestPack(unit, input.todayN, input.format, MIN_CASE_GAP));
+  const naqaa = bestPack(unit, input.n, input.format, MIN_CASE_GAP);
+  if (input.n !== input.todayN) step(`${input.n} per pack instead of ${input.todayN}`, input.n > input.todayN ? "One pack's board or film is shared by more units" : "Fewer units share each pack, so each unit carries more packaging", naqaa);
+  return { unit, today, naqaa, steps };
 }
 
-/* Compare every material that can hold this product, each fully optimised. */
-function compareMaterials(input, country) {
-  const rows = [];
-  for (const key of Object.keys(MATERIALS)) {
-    const family = (sh) => (sh === "tube" ? "bottle" : sh);
-    const shapes = feasibleShapes(key, input.form).filter((sh) => family(sh) === family(input.shape) || (input.shape === "tube" && sh === "box") || (input.shape === "box" && sh === "tube"));
-    if (!shapes.length) continue;
-    let best = null;
-    for (const s of shapes) {
-      const r = optimise({ ...input, material: key, shape: s, closure: s === "pouch" ? "one" : input.closure, allowShape: false });
-      if (!best || r.optimised.totalG < best.totalG) best = { ...r.optimised, shape: r.specOpt.shape };
-    }
-    const m = MATERIALS[key];
-    rows.push({
-      key, shape: best.shape, grams: best.totalG,
-      co2: (best.packG * m.co2) / 1000, // kg per pack
-      cost: (best.packG * m.price) / 1000, // USD per pack
-      status: RECYCLING[country][key].s,
-    });
-  }
-  return rows;
+/* Packaging per unit for a range of counts, so the user can see where the minimum is. */
+function compareCounts(input, extra = []) {
+  const unit = { L: input.L, W: input.W, H: input.H, g: input.g, round: !!ROUND[input.template] };
+  const counts = [...new Set([...COMPARE_COUNTS, ...extra])].filter((n) => n > 0 && n <= 200).sort((a, b) => a - b);
+  return counts.map((n) => ({ n, r: bestPack(unit, n, input.format, MIN_CASE_GAP) })).filter((x) => x.r);
 }
 
-function bestAlternatives(materialKey, country, rows) {
-  const order = { yes: 0, limited: 1, no: 2 };
-  return rows
-    .filter((r) => r.key !== materialKey && r.status !== "no")
-    .sort((x, y) => order[x.status] - order[y.status] || x.co2 - y.co2)
-    .slice(0, 3);
+function bestCount(rows) {
+  const ok = rows.filter((x) => x.r.ok);
+  return (ok.length ? ok : rows).slice().sort((a, b) => a.r.perUnit - b.r.perUnit)[0];
 }
 
 /* Savings for one calculator row. savedG is grams of pack material saved per unit. */
@@ -158,11 +161,7 @@ function rowSavings(row, country) {
   const m = MATERIALS[row.material];
   const cur = COUNTRIES.find((c) => c.code === country);
   const kgUnit = row.savedG / 1000;
-  const perUnit = {
-    kg: kgUnit,
-    money: kgUnit * m.price * cur.perUsd,
-    co2: kgUnit * m.co2,
-  };
+  const perUnit = { kg: kgUnit, money: kgUnit * m.price * cur.perUsd, co2: kgUnit * m.co2 };
   const mul = (k) => ({ kg: perUnit.kg * k, money: perUnit.money * k, co2: perUnit.co2 * k });
   return { perUnit, perMonth: mul(row.volume), perYear: mul(row.volume * 12) };
 }

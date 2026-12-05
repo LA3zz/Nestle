@@ -4,20 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>NAQAA Pack Passport</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230f7a4f'/%3E%3Cpath d='M20 7c6 5 9 10 9 15a9 9 0 0 1-18 0c0-5 3-10 9-15z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <style>
-    body { background: linear-gradient(180deg, #0b3d2e 0, #13845a 260px, #f7fbf9 260px); min-height: 100vh; }
+    body { background: linear-gradient(180deg, #062a1f 0, #0f5c40 260px, #f6f8f7 260px); min-height: 100vh; }
     .wrap { max-width: 520px; margin: 0 auto; padding: 24px 16px 40px; }
     .ph { color: #fff; display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-    .ph .logo { width: 40px; height: 40px; }
+    .ph .logo { width: 40px; height: 40px; border-radius: 11px; background: #fff; color: #0f7a4f; display: grid; place-items: center; } .ph .logo svg { width: 28px; height: 28px; } .ph .ar { font-size: 12px; letter-spacing: 1.5px; opacity: .75; }
     .ph .t { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; opacity: .8; }
     .ph .n { font-weight: 800; font-size: 20px; letter-spacing: 1px; }
     .status { border-radius: 16px; padding: 18px; margin: 16px 0; display: flex; gap: 14px; align-items: center; }
     .status.yes { background: var(--g100); }
     .status.limited { background: var(--amber-bg); }
     .status.no { background: var(--red-bg); }
-    .status .i { font-size: 34px; }
+    .status .i { width: 40px; flex: none; } .pi { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .status.yes { color: var(--g700); } .status.limited { color: #8a5a00; } .status.no { color: var(--red); } .status div:last-child { color: var(--ink); }
     .status .h { font-size: 18px; display: block; }
     .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .fact { background: var(--g50); border-radius: 12px; padding: 12px; }
@@ -32,8 +33,8 @@
 <body>
   <div class="wrap">
     <div class="ph">
-      <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c8 7 13 14 13 21a13 13 0 0 1-26 0C7 17 12 10 20 3z" fill="currentColor"/><path d="M20 12v24M20 22l-6-5M20 28l6-5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></div>
-      <div><div class="t">Pack Passport</div><div class="n">NAQAA <span class="ar">نقاء</span></div></div>
+      <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c8 7 13 14 13 21a13 13 0 0 1-26 0C7 17 12 10 20 3z" fill="currentColor"/><path d="M20 12v24M20 22l-6-5M20 28l6-5" stroke="#0f7a4f" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></div>
+      <div><div class="t">Pack Passport</div><div class="n">NAQAA <span class="ar">by LEADERS</span></div></div>
     </div>
     <div class="card" id="pp"></div>
     <footer>Data: public GCC recycling sources, see <a href="index.html#data">NAQAA data</a>.</footer>
@@ -54,22 +55,22 @@
       }
       const m = MATERIALS[d.m], c = COUNTRIES.find((x) => x.code === d.c), r = RECYCLING[d.c][d.m];
       const TXT = { yes: "Recyclable here", limited: "Limited recycling here", no: "Not recyclable here" };
-      const ICO = { yes: "♻️", limited: "⚠️", no: "⛔" };
+      const ICO = { yes: '<svg viewBox="0 0 24 24" class="pi"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>', limited: '<svg viewBox="0 0 24 24" class="pi"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.01"/></svg>', no: '<svg viewBox="0 0 24 24" class="pi"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>' };
       const action = r.s === "yes" ? `Empty it and put it in the <b>${esc(m.bin)}</b> bin.` : r.s === "limited" ? `Put it in the <b>${esc(m.bin)}</b> bin if your area collects it. Otherwise use general waste.` : `There is no local recycler for this material. Use <b>general waste</b>.`;
       document.title = d.n + " · NAQAA Pack Passport";
       el.innerHTML = `
         <div class="pid">${esc(d.id || "")}</div>
         <h2 style="font-size:24px;margin:4px 0 12px">${esc(d.n)}</h2>
         <div class="facts">
-          <div class="fact"><span>Material</span><b>${m.icon} ${esc(m.name)}</b></div>
+          <div class="fact"><span>Material</span><b>${esc(m.name)}</b></div>
           <div class="fact"><span>Pack weight</span><b>${Number(d.g).toFixed(1)} g</b></div>
-          <div class="fact"><span>Market</span><b>${c.flag} ${esc(c.name)}</b></div>
+          <div class="fact"><span>Market</span><b>${esc(c.name)}</b></div>
           <div class="fact"><span>Pack size</span><b>${d.d ? esc(d.d) + " mm" : "n/a"}</b></div>
         </div>
         <div class="status ${r.s}"><div class="i">${ICO[r.s]}</div><div><strong class="h">${TXT[r.s]}</strong>${action}</div></div>
         <p class="muted small">${esc(r.note)}</p>
         <h3>Across the GCC</h3>
-        <div class="gcc">${COUNTRIES.map((k) => { const s = RECYCLING[k.code][d.m].s; return `<div class="${k.code === d.c ? "me" : ""}"><span>${k.flag} ${esc(k.name)}</span><span class="pill ${s}">${s === "yes" ? "Recyclable" : s === "limited" ? "Limited" : "Not recyclable"}</span></div>`; }).join("")}</div>
+        <div class="gcc">${COUNTRIES.map((k) => { const s = RECYCLING[k.code][d.m].s; return `<div class="${k.code === d.c ? "me" : ""}"><span>${esc(k.name)}</span><span class="pill ${s}">${s === "yes" ? "Recyclable" : s === "limited" ? "Limited" : "Not recyclable"}</span></div>`; }).join("")}</div>
         <p class="muted small" style="margin-top:14px">Source: ${r.src.map((k) => `<a href="${SOURCES[k].url}" target="_blank" rel="noopener">${esc(SOURCES[k].title)}</a>`).join(" · ")}</p>`;
     })();
   </script>

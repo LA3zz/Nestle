@@ -65,6 +65,30 @@ const SOURCES = {
     title: "Oman Observer, Waste recycling sector moves into higher gear in Oman",
     url: "https://www.omanobserver.om/article/1156255/business/economy/waste-recycling-sector-moves-into-higher-gear-in-oman",
   },
+  gwp: {
+    title: "GWP Group, Corrugated board grades explained (load per grade, flute thickness)",
+    url: "https://www.gwp.co.uk/guides/corrugated-board-grades-explained/",
+  },
+  osha: {
+    title: "OSHA, Grocery warehousing eTool: packaging (50 lb suggested lifting limit example)",
+    url: "https://www.osha.gov/etools/grocery-warehousing/packaging",
+  },
+  packworld: {
+    title: "Packaging World, The importance of pallet patterns (case counts \"often arbitrarily a dozen or multiple thereof\")",
+    url: "https://www.packworld.com/machinery/secondary-end-of-line/article/22670971/the-importance-of-pallet-patterns",
+  },
+  sidel: {
+    title: "Sidel, X-LITE Still: 6.5 g 500 ml PET bottle, lightest still-water bottle",
+    url: "https://www.sidel.com/services/x-lite-still/",
+  },
+  nestleKitkat: {
+    title: "Nestlé UK, Confectionery packaging innovation: KitKat wrappers with 80% recycled plastic (2022)",
+    url: "https://www.nestle.co.uk/en-gb/media/pressreleases/confectionery-packaging-innovation",
+  },
+  carrefourQa: {
+    title: "Carrefour Qatar, Nestlé Pure Life 330 ml x 12 pack",
+    url: "https://www.carrefourqatar.com/mafqat/en/beverages/water/mineral-water/nestle-pure-life-water-330mlx12/p/809221",
+  },
   desnz: {
     title: "UK DESNZ, Greenhouse gas conversion factors methodology (2025), material use",
     url: "https://assets.publishing.service.gov.uk/media/6846b0870392ed9b784c0187/2025-GHG-CF-methodology-paper.pdf",
@@ -83,48 +107,58 @@ const COUNTRIES = [
 /* areal weight in g/m2: std = typical today, light = lightweighted grade
  * price in USD/kg (indicative converter prices), co2 in kg CO2e per kg material (cradle to gate, indicative) */
 const MATERIALS = {
+  corrugated: {
+    name: "Corrugated board (cases, trays)", short: "Corrugated board", color: "#a8773f",
+    shapes: [], std: 437, light: 387, t: 3, price: 0.75, co2: 0.8,
+    alts: ["ldpe"], bin: "Paper & cardboard",
+  },
+  ldpe: {
+    name: "LDPE shrink film", short: "Shrink film", color: "#5fb0c9",
+    shapes: [], std: 55, light: 46, t: 0.06, price: 1.6, co2: 2.0,
+    alts: ["corrugated"], bin: "Soft plastics",
+  },
   paperboard: {
-    name: "Paperboard (carton)", short: "Paperboard", icon: "📦", color: "#b08550",
+    name: "Paperboard (carton)", short: "Paperboard", color: "#b08550",
     shapes: ["box", "tube"], std: 350, light: 315, t: 0.5, price: 1.1, co2: 0.9,
     alts: ["pp", "liquidcarton"], bin: "Paper & cardboard",
   },
   pet: {
-    name: "PET plastic", short: "PET", icon: "🧴", color: "#4aa3df",
+    name: "PET plastic", short: "PET", color: "#4aa3df",
     shapes: ["bottle", "box"], std: 300, light: 265, t: 0.22, price: 1.4, co2: 2.2,
     alts: ["aluminium", "glass", "pp"], bin: "Plastic bottles",
   },
   pp: {
-    name: "PP / HDPE rigid plastic", short: "PP / HDPE", icon: "🥡", color: "#7c8cf2",
+    name: "PP / HDPE rigid plastic", short: "PP / HDPE", color: "#7c8cf2",
     shapes: ["box", "bottle"], std: 552, light: 500, t: 0.6, price: 1.3, co2: 1.7,
     alts: ["pet", "paperboard"], bin: "Plastics",
   },
   glass: {
-    name: "Glass", short: "Glass", icon: "🫙", color: "#38b2ac",
+    name: "Glass", short: "Glass", color: "#38b2ac",
     shapes: ["bottle"], std: 5400, light: 4700, t: 2.2, price: 0.7, co2: 1.0,
     alts: ["pet", "aluminium", "tinplate"], bin: "Glass",
   },
   aluminium: {
-    name: "Aluminium", short: "Aluminium", icon: "🥫", color: "#a0aec0",
+    name: "Aluminium", short: "Aluminium", color: "#a0aec0",
     shapes: ["bottle"], std: 270, light: 255, t: 0.1, price: 3.6, co2: 9.0,
     alts: ["pet", "tinplate"], bin: "Metal cans",
   },
   tinplate: {
-    name: "Tinplate steel", short: "Tinplate", icon: "🥫", color: "#718096",
+    name: "Tinplate steel", short: "Tinplate", color: "#718096",
     shapes: ["bottle"], std: 1570, light: 1450, t: 0.2, price: 1.4, co2: 2.4,
     alts: ["aluminium", "pp"], bin: "Metal cans",
   },
   liquidcarton: {
-    name: "Liquid carton (paper/PE/alu)", short: "Liquid carton", icon: "🧃", color: "#d69e2e",
+    name: "Liquid carton (paper/PE/alu)", short: "Liquid carton", color: "#d69e2e",
     shapes: ["box"], std: 430, light: 410, t: 0.4, price: 2.2, co2: 1.3,
     alts: ["pet", "paperboard"], bin: "Cartons",
   },
   laminate: {
-    name: "Multilayer flexible film", short: "Multilayer film", icon: "🍫", color: "#e53e3e",
+    name: "Multilayer flexible film", short: "Multilayer film", color: "#e53e3e",
     shapes: ["pouch"], std: 60, light: 54, t: 0.06, price: 4.0, co2: 3.0,
     alts: ["monopp", "paperboard"], bin: "General waste",
   },
   monopp: {
-    name: "Mono-material PP film", short: "Mono-PP film", icon: "🛍️", color: "#805ad5",
+    name: "Mono-material PP film", short: "Mono-PP film", color: "#805ad5",
     shapes: ["pouch"], std: 50, light: 45, t: 0.05, price: 2.6, co2: 1.8,
     alts: ["paperboard"], bin: "Soft plastics",
   },
@@ -153,6 +187,8 @@ const CLOSURES = {
 /* status: yes = local recycler found in public sources, limited = collected / exported / planned, no = no local route found */
 const RECYCLING = {
   QA: {
+    corrugated: { s: "yes", note: "Two local mills recycle ~120,000 t/yr of paper, about half of local paper waste.", src: ["qdb"] },
+    ldpe: { s: "yes", note: "Local recyclers granulate PE, the largest share of recovered plastic. Clean shrink film from stores and warehouses is easy to collect.", src: ["qdb"] },
     paperboard: { s: "yes", note: "Two local mills recycle ~120,000 t/yr of paper, about half of local paper waste.", src: ["qdb"] },
     pet: { s: "yes", note: "Local plastic recyclers granulate PE, PET and PP. PET is ~20% of recovered plastic.", src: ["qdb"] },
     pp: { s: "yes", note: "PE and PP make up ~65% of plastic recovered and processed locally.", src: ["qdb"] },
@@ -164,6 +200,8 @@ const RECYCLING = {
     monopp: { s: "limited", note: "Clean PP film can be granulated, but household film collection is very limited.", src: ["qdb"] },
   },
   AE: {
+    corrugated: { s: "yes", note: "Large material recovery facilities sort cardboard for recycling.", src: ["dulsco"] },
+    ldpe: { s: "limited", note: "Clean PE shrink film can be recycled when separated, but collection is limited.", src: ["dulsco"] },
     paperboard: { s: "yes", note: "Large material recovery facilities sort cardboard for recycling.", src: ["dulsco"] },
     pet: { s: "yes", note: "Food-grade rPET recycling capacity is being built in the UAE.", src: ["moiatRpet"] },
     pp: { s: "yes", note: "Rigid plastics are sorted at material recovery facilities.", src: ["dulsco"] },
@@ -175,6 +213,8 @@ const RECYCLING = {
     monopp: { s: "limited", note: "Clean PP film can be recycled when separated, but collection is limited.", src: ["dulsco"] },
   },
   SA: {
+    corrugated: { s: "yes", note: "Paper and cardboard are part of SIRC's national recycling programme.", src: ["sirc"] },
+    ldpe: { s: "limited", note: "Clean PE shrink film can be recycled when separated, but collection is limited.", src: ["sirc"] },
     paperboard: { s: "yes", note: "Paper and cardboard are part of SIRC's national recycling programme.", src: ["sirc"] },
     pet: { s: "yes", note: "SIRC recycles PET into flakes, including for export.", src: ["sircPet"] },
     pp: { s: "yes", note: "Plastics are covered by SIRC's recycling programme.", src: ["sirc"] },
@@ -186,6 +226,8 @@ const RECYCLING = {
     monopp: { s: "limited", note: "Clean PP film can be recycled when separated, but collection is limited.", src: ["sirc"] },
   },
   KW: {
+    corrugated: { s: "yes", note: "Kuwait EPA lists licensed paper recycling factories.", src: ["kuwaitEpa"] },
+    ldpe: { s: "limited", note: "Clean PE shrink film can be recycled when separated, but collection is limited.", src: ["kuwaitEpa"] },
     paperboard: { s: "yes", note: "Kuwait EPA lists licensed paper recycling factories.", src: ["kuwaitEpa"] },
     pet: { s: "yes", note: "Kuwait EPA lists licensed plastic recycling factories.", src: ["kuwaitEpa"] },
     pp: { s: "yes", note: "Kuwait EPA lists licensed plastic recycling factories.", src: ["kuwaitEpa"] },
@@ -197,6 +239,8 @@ const RECYCLING = {
     monopp: { s: "limited", note: "Clean PP film can be recycled when separated, but collection is limited.", src: ["kuwaitEpa"] },
   },
   BH: {
+    corrugated: { s: "yes", note: "Al Majid recycled 21,000 t of plastic and paper in 2021.", src: ["bahrainMajid"] },
+    ldpe: { s: "limited", note: "Clean PE shrink film can be recycled when separated, but collection is limited.", src: ["bahrainMajid"] },
     paperboard: { s: "yes", note: "Al Majid recycled 21,000 t of plastic and paper in 2021.", src: ["bahrainMajid"] },
     pet: { s: "yes", note: "Al Majid recycled 21,000 t of plastic and paper in 2021.", src: ["bahrainMajid"] },
     pp: { s: "yes", note: "Al Majid recycled 21,000 t of plastic and paper in 2021.", src: ["bahrainMajid"] },
@@ -208,6 +252,8 @@ const RECYCLING = {
     monopp: { s: "limited", note: "Clean PP film can be recycled when separated, but collection is limited.", src: ["bahrainMajid"] },
   },
   OM: {
+    corrugated: { s: "yes", note: "Oman's recycling sector, led by be'ah, is expanding paper recovery.", src: ["omanSector"] },
+    ldpe: { s: "limited", note: "Clean PE shrink film can be recycled when separated, but collection is limited.", src: ["omanSector"] },
     paperboard: { s: "yes", note: "Oman's recycling sector, led by be'ah, is expanding paper recovery.", src: ["omanSector"] },
     pet: { s: "yes", note: "be'ah runs reverse vending machines for PET bottles.", src: ["beahRvm"] },
     pp: { s: "yes", note: "Plastics recovery is part of Oman's expanding recycling sector.", src: ["omanSector"] },
@@ -219,15 +265,3 @@ const RECYCLING = {
     monopp: { s: "limited", note: "Clean PP film can be recycled when separated, but collection is limited.", src: ["omanSector"] },
   },
 };
-
-/* Nestle-style presets. Dimensions are illustrative estimates of the contents of typical retail packs,
- * not Nestle data. curGap = clearance per side in today's pack (mm). */
-const PRESETS = [
-  { id: "kitkat4", name: "KitKat 4-Finger bar", icon: "🍫", L: 95, W: 42, H: 13, form: "solid", fragile: true, material: "laminate", shape: "pouch", closure: "one", filling: "none", curGap: 6, volume: 2000000, model: { type: "fingers", n: 4, color: "#6b3a1f" } },
-  { id: "kitkatbox", name: "KitKat box of 9", icon: "📦", L: 150, W: 95, H: 55, form: "solid", fragile: true, material: "paperboard", shape: "box", closure: "one", filling: "none", curGap: 10, volume: 250000, model: { type: "grid", nx: 3, ny: 3, color: "#d6001c" } },
-  { id: "nescafe", name: "Nescafé 200 g jar", icon: "☕", L: 82, W: 82, H: 118, form: "powder", fragile: false, material: "glass", shape: "bottle", closure: "lid", filling: "none", curGap: 5, volume: 300000, model: { type: "cyl", color: "#4a2c1a" } },
-  { id: "nido", name: "Nido 900 g tin", icon: "🥛", L: 120, W: 120, H: 150, form: "powder", fragile: false, material: "tinplate", shape: "bottle", closure: "multi", filling: "none", curGap: 6, volume: 150000, model: { type: "cyl", color: "#f3ead2" } },
-  { id: "purelife", name: "Pure Life 1.5 L", icon: "💧", L: 84, W: 84, H: 285, form: "liquid", fragile: false, material: "pet", shape: "bottle", closure: "lid", filling: "none", curGap: 3, volume: 1000000, model: { type: "bottle", color: "#7cc8f0" } },
-  { id: "cerelac", name: "Cerelac 400 g box", icon: "🥣", L: 150, W: 55, H: 190, form: "powder", fragile: false, material: "paperboard", shape: "box", closure: "one", filling: "none", curGap: 12, volume: 200000, model: { type: "box", color: "#e8d9b0" } },
-  { id: "custom", name: "Custom product", icon: "✏️", L: 100, W: 60, H: 40, form: "solid", fragile: false, material: "paperboard", shape: "box", closure: "one", filling: "paper", curGap: 10, volume: 100000, model: { type: "auto", color: "#8fa89b" } },
-];
