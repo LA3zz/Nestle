@@ -31,97 +31,90 @@ const Assistant = (function () {
     setTimeout(() => { t.remove(); fn(); }, 550 + Math.random() * 400);
   }
 
-  function family(rows, ctx) {
-    return rows.filter((r) => r.key !== ctx.input.material);
+  const unitOf = (ctx) => ({ L: ctx.input.L, W: ctx.input.W, H: ctx.input.H, g: ctx.input.g, round: !!ROUND[ctx.input.template] });
+  const pct = (a, b) => ((a - b) / a) * 100;
+
+  function formatsAt(ctx, n) {
+    return Object.keys(FORMATS).map((k) => ({ k, r: bestPack(unitOf(ctx), n, k, MIN_CASE_GAP) })).filter((x) => x.r && (x.k !== "display" || !ROUND[ctx.input.template]));
   }
 
   /* ---------- answers ---------- */
   function overview(ctx) {
     const { input, res, country } = ctx;
-    const saved = res.current.totalG - res.optimised.totalG;
-    const pct = (saved / res.current.totalG) * 100;
-    const top = res.levers.slice().sort((a, b) => b.saved - a.saved)[0];
-    const rec = RECYCLING[country.code][input.material];
-    let html = `<b>${esc(input.name)}</b>: today ${fmt.g(res.current.totalG)}, NAQAA ${fmt.g(res.optimised.totalG)}, so <b>${fmt.n(pct, 0)}% less material</b>.`;
-    if (top) html += ` The biggest win is <b>${esc(top.label.toLowerCase())}</b> (−${fmt.g(top.saved)}).`;
-    html += ` In ${esc(country.name)} this ${esc(MATERIALS[input.material].short.toLowerCase())} pack is <b>${STATUS[rec.s]}</b>.`;
+    if (!res || !res.naqaa || !res.today) return;
+    const T = res.today, N = res.naqaa, d = pct(T.perUnit, N.perUnit);
+    let html = `<b>${esc(input.name)}</b>, ${N.n} per ${esc(FORMATS[N.format].short.toLowerCase())}: <b>${fmt.g(N.perUnit)}</b> of packaging per unit, against ${fmt.g(T.perUnit)} today with ${T.n} per pack (${d >= 0 ? "−" : "+"}${fmt.n(Math.abs(d), 0)}%).`;
     const actions = [];
-    if (rec.s !== "yes") {
-      const best = bestSwap(ctx);
-      if (best) { html += ` Switching to <b>${esc(MATERIALS[best.key].short)}</b> would make it recyclable here.`; actions.push({ type: "material", key: best.key, label: `Switch to ${MATERIALS[best.key].short}` }); }
+    const best = bestCount(ctx.counts);
+    if (best && best.n !== N.n && best.r.perUnit < N.perUnit * 0.97) {
+      html += ` The least packaging per unit within the weight and size limits is <b>${best.n} per pack</b> (${fmt.g(best.r.perUnit)}).`;
+      actions.push({ type: "count", n: best.n, label: `Try ${best.n} per pack` });
     }
+    const rec = RECYCLING[country.code][N.mainMat];
+    html += ` In ${esc(country.name)} the ${esc(MATERIALS[N.mainMat].short.toLowerCase())} is <b>${STATUS[rec.s]}</b>.`;
     add(html, "bot", actions);
   }
 
-  function bestSwap(ctx) {
-    const rows = family(ctx.rows, ctx).filter((r) => r.status === "yes");
-    rows.sort((a, b) => a.co2 - b.co2);
-    return rows[0];
+  function bestCountAns(ctx) {
+    const ok = ctx.counts.filter((x) => x.r.ok).sort((a, b) => a.r.perUnit - b.r.perUnit).slice(0, 3);
+    const bad = ctx.counts.filter((x) => !x.r.ok).map((x) => x.n);
+    if (!ok.length) { add("None of the counts I tried passes the weight and size checks. Try a smaller count or lighter units."); return; }
+    add(`Lowest packaging per unit for a ${esc(FORMATS[ctx.input.format].short.toLowerCase())}:<ul>${ok.map((x) => `<li><b>${x.n} per pack</b>: ${fmt.g(x.r.perUnit)} per unit, pack weighs ${fmt.n(x.r.grossKg, 1)} kg, ${esc(x.r.grade.name.toLowerCase())}</li>`).join("")}</ul>${bad.length ? `Ruled out (too heavy or too big): ${bad.join(", ")}.` : ""} Bigger counts share one box between more units, but past a point the box needs a stronger board, gets too heavy to lift, or stops fitting the shelf.`, "bot",
+      ok[0].n !== ctx.input.n ? [{ type: "count", n: ok[0].n, label: `Use ${ok[0].n} per pack` }] : []);
   }
 
-  function moreSavings(ctx) {
-    const { input, res } = ctx;
-    const tips = [], actions = [];
-    if (input.filling !== "none" && !input.fragile) { tips.push(`Drop the ${FILLINGS[input.filling].name.toLowerCase()}: a tight pack does not need it.`); actions.push({ type: "filling", value: "none", label: "Remove filling" }); }
-    if (!input.allowClosure && input.closure !== "one") { tips.push("Allow a simpler closure, for example a one-piece pack instead of base and lid."); actions.push({ type: "allowClosure", label: "Allow simpler closure" }); }
-    const lighter = family(ctx.rows, ctx).filter((r) => r.grams < res.optimised.totalG * 0.9 && r.status !== "no").sort((a, b) => a.grams - b.grams)[0];
-    if (lighter) { tips.push(`Use <b>${esc(MATERIALS[lighter.key].short)}</b>: ${fmt.g(lighter.grams)} per pack instead of ${fmt.g(res.optimised.totalG)}, and ${STATUS[lighter.status]}.`); actions.push({ type: "material", key: lighter.key, label: `Try ${MATERIALS[lighter.key].short}` }); }
-    if (input.material === "laminate") tips.push("Move from multilayer film to a mono-material PP film. It weighs about the same but can be recycled where film is collected.");
-    if (input.material === "glass") tips.push("Ask your supplier for lightweight glass. NAQAA already assumes a 13% lighter grade; some jars go further with narrow-neck press-and-blow forming.");
-    tips.push(`Space around the product is already cut to ${res.optimised.gap} mm, the safe minimum for this pack type on a filling line.`);
-    add(`Here is what else you can do:<ul>${tips.map((t) => `<li>${t}</li>`).join("")}</ul>`, "bot", actions.slice(0, 2));
+  function why24(ctx) {
+    const r24 = bestPack(unitOf(ctx), 24, ctx.input.format, MIN_CASE_GAP);
+    add(`24 is popular because it divides many ways (2×12, 3×8, 4×6, 2×3×4), so it fits most box shapes and pallet patterns, and trade habits count in dozens. Packaging World notes case counts are "often arbitrarily a dozen or multiple thereof".${r24 ? ` For this product, 24 per pack weighs ${fmt.n(r24.grossKg, 1)} kg and uses ${fmt.g(r24.perUnit)} of packaging per unit.` : ""} So 24 is a habit, not a rule: the count chart shows whether another number does better.`);
   }
 
-  function bestMaterial(ctx) {
-    const { country } = ctx;
-    const rows = ctx.rows.slice().sort((a, b) => ({ yes: 0, limited: 1, no: 2 }[a.status] - { yes: 0, limited: 1, no: 2 }[b.status]) || a.co2 - b.co2).slice(0, 4);
-    const best = rows.find((r) => r.status === "yes");
-    add(`Best options for this product in ${esc(country.name)}, ranked by local recycling then CO₂:<ul>${rows.map((r) => `<li><b>${esc(MATERIALS[r.key].short)}</b>: ${fmt.g(r.grams)}, ${fmt.co2(r.co2)} per pack, ${STATUS[r.status]}</li>`).join("")}</ul>`, "bot",
-      best && best.key !== ctx.input.material ? [{ type: "material", key: best.key, label: `Use ${MATERIALS[best.key].short}` }] : []);
+  function formatAns(ctx) {
+    const rows = formatsAt(ctx, ctx.input.n).sort((a, b) => a.r.perUnit - b.r.perUnit);
+    const c = ctx.country;
+    add(`Pack types for ${ctx.input.n} units:<ul>${rows.map((x) => `<li><b>${esc(FORMATS[x.k].name)}</b>: ${fmt.g(x.r.perUnit)} per unit, ${STATUS[RECYCLING[c.code][x.r.mainMat].s]} in ${esc(c.name)}</li>`).join("")}</ul>Film with a tray uses far less material than a full box, but film is harder to recycle than cardboard in most GCC markets.`, "bot",
+      rows[0] && rows[0].k !== ctx.input.format ? [{ type: "format", key: rows[0].k, label: `Use ${FORMATS[rows[0].k].short.toLowerCase()}` }] : []);
   }
 
   function strength(ctx) {
-    const { input, res } = ctx;
-    const m = MATERIALS[input.material];
-    let html = `NAQAA never shrinks the pack below the product. It keeps <b>${res.optimised.gap} mm</b> of space on each side plus a ${m.t} mm wall, and the lighter ${esc(m.short)} grade (${m.light} g/m²) is a standard grade already used in the market. Validate with a drop and compression test before switching.`;
-    const actions = [];
-    if (input.fragile && input.filling === "none") { html += " Because the product is fragile, a thin moulded-pulp insert adds protection for about 1 g."; actions.push({ type: "filling", value: "pulp", label: "Add pulp insert" }); }
-    add(html, "bot", actions);
+    const N = ctx.res.naqaa;
+    add(`A pack of ${N.n} weighs <b>${fmt.n(N.grossKg, 1)} kg</b>. NAQAA picks the lightest ${N.format.startsWith("shrink") ? "film" : "board"} rated for that load: <b>${esc(N.grade.name)}</b>, up to ${N.grade.maxKg} kg. It keeps ${MIN_CASE_GAP} mm of space per side, never squeezes the units, and flags packs over ${LIFT_LIMIT_KG} kg (OSHA's suggested lifting limit). ${N.pallet.cases} packs fit on one 1200 × 1000 pallet. Run a drop and compression test before switching.`);
   }
 
   function money(ctx) {
     const { input, res, country, volume } = ctx;
-    const s = rowSavings({ material: input.material, savedG: res.current.totalG - res.optimised.totalG, volume }, country.code);
-    add(`At ${fmt.n(volume, 0)} units a month, this change saves <b>${fmt.kg(s.perYear.kg)}</b> of ${esc(MATERIALS[input.material].short.toLowerCase())}, <b>${fmt.money(s.perYear.money)}</b> and <b>${fmt.co2(s.perYear.co2)}</b> every year in ${esc(country.name)}. Add it to the savings calculator to change the volume.`, "bot", [{ type: "addCalc", label: "Add to savings" }]);
+    const s = rowSavings({ material: res.naqaa.mainMat, savedG: res.today.perUnit - res.naqaa.perUnit, volume }, country.code);
+    if (s.perYear.kg < 0) { add(`At ${fmt.n(volume, 0)} units a month this pack would use <b>${fmt.kg(-s.perYear.kg)} more</b> material a year than today. Try a bigger count or a lighter pack type.`); return; }
+    add(`At ${fmt.n(volume, 0)} units a month, this pack saves <b>${fmt.kg(s.perYear.kg)}</b> of packaging, <b>${fmt.money(s.perYear.money)}</b> and <b>${fmt.co2(s.perYear.co2)}</b> a year in ${esc(country.name)}.`, "bot", [{ type: "addCalc", label: "Add to savings" }]);
   }
 
   function gcc(ctx) {
-    const k = ctx.input.material;
+    const k = ctx.res.naqaa.mainMat;
     add(`${esc(MATERIALS[k].name)} across the GCC:<ul>${COUNTRIES.map((c) => `<li>${esc(c.name)}: ${STATUS[RECYCLING[c.code][k].s]}</li>`).join("")}</ul>`);
   }
 
   function how() {
-    add("I take the product size, add the smallest safe gap and the wall thickness, then try each saving lever in turn: right-sizing, removing loose fill, a simpler closure and a lighter grade. I keep only the changes that save material, then check the local recycling route in your market from public sources.");
+    add("I stack the units in every grid that holds exactly your count, in every orientation, add the space and wall, and pick the board or film grade that carries the weight. I keep the lightest layout that is not a tower, then check weight, size and pallet fit, and compare it with today's pack per unit.");
   }
 
   const INTENTS = [
-    [/(more|reduce|cut|less|save more|lighter|improve|optimi[sz]e)/i, moreSavings],
-    [/(best|which|alternative|material|switch|recycl)/i, bestMaterial],
-    [/(strong|safe|fragile|break|protect|fit)/i, strength],
-    [/(money|cost|co2|carbon|year|month|saving)/i, money],
+    [/(24|dozen|why)/i, why24],
+    [/(best|which|how many|count|number|optimal)/i, bestCountAns],
+    [/(film|shrink|tray|box|carton|type|format|plastic|recycl)/i, formatAns],
+    [/(strong|safe|heavy|weight|lift|pallet|break)/i, strength],
+    [/(money|cost|co2|carbon|year|month|saving|save)/i, money],
     [/(gcc|countr|qatar|uae|emirates|saudi|ksa|kuwait|bahrain|oman)/i, gcc],
-    [/(how|why|explain|method|work)/i, how],
+    [/(how|explain|method|work)/i, how],
   ];
 
   function ask(text) {
     const ctx = ctxFn();
     add(esc(text), "me");
     const hit = INTENTS.find(([re]) => re.test(text));
-    think(() => (hit ? hit[1](ctx) : add("I can help with: cutting more material, the best material for your market, pack strength, yearly savings and GCC recycling. Try one of the suggestions below.")));
+    think(() => (hit ? hit[1](ctx) : add("I can help with: the best count per pack, why cases hold 24, film or box, pack weight and strength, yearly savings and GCC recycling. Try one of the suggestions below.")));
   }
 
   function chips() {
-    const list = ["How can I cut more material?", "Best material for my market?", "Is the pack still strong?", "What do I save per year?", "Recyclable in other GCC countries?"];
+    const list = ["Best number per pack?", "Why 24 per case?", "Film or box?", "Is it too heavy?", "What do I save per year?"];
     chipsEl.innerHTML = "";
     list.forEach((q) => {
       const b = document.createElement("button");

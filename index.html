@@ -58,15 +58,15 @@
       <div class="hero-copy">
         <div class="eyebrow light reveal">NextGen Founders 2026 · Track 2 · Circular Materials</div>
         <h1 class="reveal d1">Pack less.<br /><span>Recycle right.</span></h1>
-        <p class="lead reveal d2">NAQAA (نقاء, "purity") finds the lightest pack that still fits your product, checks whether it can be recycled in your GCC market, and shows the material, money and CO₂ you save.</p>
+        <p class="lead reveal d2">NAQAA (نقاء, "purity") finds the lightest case, tray or shrink pack for any number of units, checks whether it can be recycled in your GCC market, and shows the material, money and CO₂ you save.</p>
         <div class="cta reveal d3">
           <a class="btn primary" href="#optimiser">Optimise a pack <svg class="ic"><use href="#i-arrow"/></svg></a>
           <a class="btn glass" href="#data">See the GCC recycling map</a>
         </div>
         <div class="stats reveal d4">
           <div><b data-count="6">0</b><span>GCC markets</span></div>
-          <div><b data-count="9">0</b><span>pack materials</span></div>
-          <div><b data-count="16">0</b><span>public data sources</span></div>
+          <div><b data-count="11">0</b><span>pack materials</span></div>
+          <div><b data-count="22">0</b><span>public data sources</span></div>
         </div>
       </div>
       <div class="hero-stage reveal d2"><div id="heroViewer" class="hero-viewer"></div><div class="hero-tag">Live 3D · drag to turn</div></div>
@@ -76,9 +76,9 @@
 
   <section class="band how" id="how">
     <div class="wrap">
-      <div class="sec-head reveal"><div class="eyebrow">How it works</div><h2>From product size to a smarter, recyclable pack in seconds</h2></div>
+      <div class="sec-head reveal"><div class="eyebrow">How it works</div><h2>From 24 per case to the smartest multipack in seconds</h2></div>
       <div class="steps">
-        <article class="step reveal"><span class="sn">01</span><svg class="ic lg"><use href="#i-cube"/></svg><h3>Right-size</h3><p>Enter the product or pick one. NAQAA trims empty space within a realistic 0.1 to 5 mm, never below what the product needs.</p></article>
+        <article class="step reveal"><span class="sn">01</span><svg class="ic lg"><use href="#i-cube"/></svg><h3>Choose the count</h3><p>Type how many units go in one pack: 6, 24, 40 or any number. NAQAA finds the tightest layout and the right board or film for the weight.</p></article>
         <article class="step reveal d1"><span class="sn">02</span><svg class="ic lg"><use href="#i-globe"/></svg><h3>Check the market</h3><p>See whether the material has a local recycler in your GCC country, with alternatives when it does not.</p></article>
         <article class="step reveal d2"><span class="sn">03</span><svg class="ic lg"><use href="#i-calc"/></svg><h3>Count the savings</h3><p>Material, money and CO₂ per unit, per month and per year, across your whole product range.</p></article>
         <article class="step reveal d3"><span class="sn">04</span><svg class="ic lg"><use href="#i-qr"/></svg><h3>Pack Passport</h3><p>A QR code on every pack tells shoppers and sorters what it is made of and which bin it goes in.</p></article>
@@ -88,63 +88,86 @@
 
   <section class="band opt" id="optimiser">
     <div class="wrap">
-      <div class="sec-head reveal"><div class="eyebrow">Optimiser</div><h2>Choose a product and watch the pack shrink to fit</h2></div>
+      <div class="sec-head reveal"><div class="eyebrow">Multipack optimiser</div><h2>Pick how many go in one pack, and see the waste you cut</h2>
+        <p>One bar wrapper or one water bottle is already made about as light as it can be. The waste is in the case, tray and film around 24 of them. NAQAA finds the lightest pack for any count you type.</p></div>
+      <div class="why1 reveal"><svg class="ic"><use href="#i-alert"/></svg><div><b>Why not optimise a single bar or bottle?</b> Makers have already pushed them close to the limit: Sidel's 500 ml still-water bottle weighs only 6.5 g, and Nestlé moved KitKat wrappers to 80% recycled plastic in 2022. <a href="https://www.sidel.com/services/x-lite-still/" target="_blank" rel="noopener">Sidel</a> · <a href="https://www.nestle.co.uk/en-gb/media/pressreleases/confectionery-packaging-innovation" target="_blank" rel="noopener">Nestlé UK</a></div></div>
       <div class="pickers reveal" id="presets"></div>
       <div class="workspace">
         <form id="inputs" class="panel-card inputs reveal" autocomplete="off">
-          <h3 class="ph">Product details <small class="unit">sizes in mm</small></h3>
+          <h3 class="ph">One unit <small class="unit">sizes in mm</small></h3>
           <div id="customBox" class="custom-box">
-            <label>Pack type<select id="template"></select></label>
+            <label>Unit type<select id="template"></select></label>
             <label>Label colour<input id="color" type="color" value="#1f8a5b" /></label>
           </div>
           <label>Name<input id="pname" type="text" /></label>
           <div class="row3">
-            <label>Length<input id="L" type="number" min="5" step="1" /></label>
-            <label>Width<input id="W" type="number" min="5" step="1" /></label>
+            <label><span id="lL">Length</span><input id="L" type="number" min="5" step="1" /></label>
+            <label id="wrapW">Width<input id="W" type="number" min="5" step="1" /></label>
             <label>Height<input id="H" type="number" min="1" step="1" /></label>
           </div>
-          <label>Pack material<select id="material"></select></label>
-          <label class="range">Empty space around the product today <output id="gapv"></output>
+          <label>Weight of one unit (g)<input id="ug" type="number" min="1" step="0.5" /></label>
+
+          <h3 class="ph sub">Today's pack</h3>
+          <div class="row2">
+            <label>Units per pack<input id="todayN" type="number" min="1" max="200" step="1" /></label>
+            <label>Pack type<select id="todayFormat"></select></label>
+          </div>
+          <label class="range">Empty space around the units <output id="gapv"></output>
             <input id="gap" type="range" min="0.1" max="5" step="0.1" />
             <span class="scale"><i>0.1 mm</i><i>5 mm</i></span>
           </label>
-          <details class="more">
-            <summary>More options</summary>
-            <div class="row2">
-              <label>Product type<select id="form"><option value="solid">Solid</option><option value="powder">Powder</option><option value="liquid">Liquid</option></select></label>
-              <label>Fragile?<select id="fragile"><option value="0">No</option><option value="1">Yes</option></select></label>
-            </div>
-            <div class="row2">
-              <label>Closure<select id="closure"><option value="one">One part</option><option value="lid">Base + lid</option><option value="multi">Lid + insert</option></select></label>
-              <label>Filling<select id="filling"></select></label>
-            </div>
-            <label class="chk"><input id="allowClosure" type="checkbox" checked /> Allow a simpler closure</label>
-          </details>
+
+          <h3 class="ph sub">NAQAA pack</h3>
+          <div class="row2">
+            <label>Units per pack<input id="n" type="number" min="1" max="200" step="1" /></label>
+            <label>Pack type<select id="format"></select></label>
+          </div>
+          <div class="qcount" id="qcount"></div>
         </form>
 
         <div class="stage-col">
           <div class="panel-card stage reveal d1">
             <div class="stage-bar">
+              <div class="seg" id="modeSeg">
+                <button type="button" class="seg-b on" data-mode="naqaa">NAQAA pack</button>
+                <button type="button" class="seg-b" data-mode="today">Today's pack</button>
+              </div>
               <div class="seg">
-                <button type="button" class="seg-b on" data-show="today">Today's pack</button>
-                <button type="button" class="seg-b on" data-show="naqaa">NAQAA pack</button>
+                <button type="button" class="seg-b on" data-show="ghost">Outline of the other</button>
                 <button type="button" class="seg-b" data-show="inside"><svg class="ic"><use href="#i-eye"/></svg> See inside</button>
+                <button type="button" class="seg-b" data-show="closed" id="closeBtn">Closed box</button>
               </div>
               <button type="button" class="seg-b solo" id="replay"><svg class="ic"><use href="#i-rotate"/></svg> Replay</button>
             </div>
-            <div class="viewer" id="viewer"><div class="hint">Drag to rotate · scroll to zoom</div><div class="legend3"><span><i class="dash"></i>Today</span><span><i class="solid"></i>NAQAA</span></div></div>
+            <div class="viewer" id="viewer"><div class="hint">Drag to rotate · scroll to zoom</div><div class="legend3" id="legend3"></div></div>
             <div class="score">
-              <div class="sc"><span>Today</span><b id="r-cur"></b><em id="r-cur-d"></em></div>
+              <div class="sc"><span id="r-cur-l">Today</span><b id="r-cur"></b><em id="r-cur-d"></em></div>
               <svg class="ic arrow"><use href="#i-arrow"/></svg>
-              <div class="sc good"><span>NAQAA</span><b id="r-opt"></b><em id="r-opt-d"></em></div>
-              <div class="saved"><b id="r-saved-pct"></b><span><b id="r-saved-g"></b> less per pack</span></div>
+              <div class="sc good"><span id="r-opt-l">NAQAA</span><b id="r-opt"></b><em id="r-opt-d"></em></div>
+              <div class="saved"><b id="r-saved-pct"></b><span id="r-saved-g"></span></div>
             </div>
+            <div class="specs" id="specs"></div>
             <div class="levers" id="levers"></div>
             <p class="fit" id="fitnote"></p>
             <div class="actions">
               <button class="btn primary" id="addCalc" type="button"><svg class="ic"><use href="#i-plus"/></svg> Add to savings</button>
               <button class="btn outline" id="makePassport" type="button"><svg class="ic"><use href="#i-qr"/></svg> Create Pack Passport</button>
             </div>
+          </div>
+          <div class="panel-card counts reveal" id="counts">
+            <div class="tbl-head"><h3 class="ph">Compare pack counts</h3><small class="muted" id="countsNote"></small></div>
+            <div class="cbars" id="cbars"></div>
+            <p class="small muted" id="countsFoot"></p>
+          </div>
+          <div class="panel-card why24 reveal" id="why24">
+            <h3 class="ph">Why do most cases hold 24?</h3>
+            <div class="why-grid">
+              <div><b>It divides many ways</b><span>24 = 2 × 12 = 3 × 8 = 4 × 6 = 2 × 3 × 4. Few numbers this small fit so many box shapes and pallet patterns.</span></div>
+              <div><b>Habit of the dozen</b><span>Case counts are "often arbitrarily a dozen or multiple thereof", not designed for the product or the pallet.</span></div>
+              <div><b>Light enough to lift</b><span id="why-weight">24 water bottles is about 8 kg, well under lifting limits and under a stronger board grade.</span></div>
+              <div><b>Sells through in time</b><span>Shops want one case to empty from the shelf within days, so very large counts slow restocking.</span></div>
+            </div>
+            <p class="small muted">So 24 is a habit, not a law. Bigger counts usually need less packaging per unit, until the case gets too heavy, needs a stronger board, or no longer fits the shelf. The chart above shows where that happens for this product. Sources: <a href="https://www.packworld.com/machinery/secondary-end-of-line/article/22670971/the-importance-of-pallet-patterns" target="_blank" rel="noopener">Packaging World</a> · <a href="https://www.osha.gov/etools/grocery-warehousing/packaging" target="_blank" rel="noopener">OSHA</a> · <a href="https://www.gwp.co.uk/guides/corrugated-board-grades-explained/" target="_blank" rel="noopener">GWP board grades</a></p>
           </div>
           <div class="panel-card recy reveal" id="recy"></div>
         </div>

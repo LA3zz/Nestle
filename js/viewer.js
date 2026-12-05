@@ -50,7 +50,7 @@ function createViewer(container, opts = {}) {
 
   let rotX = hero ? 0.12 : 0.32, rotY = hero ? 0.4 : -0.55, dist = 4, auto = true, dragging = false, lx = 0, ly = 0;
   let anim = null;
-  const show = { today: true, naqaa: true, inside: false };
+  const show = { mode: "naqaa", ghost: true, inside: false, closed: false };
   const parts = {};
 
   /* ---------- interaction ---------- */
@@ -84,14 +84,7 @@ function createViewer(container, opts = {}) {
     root.rotation.set(0, rotY, 0);
     camera.position.set(0, Math.sin(rotX) * dist, Math.cos(rotX) * dist);
     camera.lookAt(0, 0, 0);
-    if (anim) {
-      const t = Math.max(0, Math.min(1, (now - anim.t0) / anim.dur));
-      const k = ease(t);
-      const sx = anim.from.x + (1 - anim.from.x) * k, sy = anim.from.y + (1 - anim.from.y) * k, sz = anim.from.z + (1 - anim.from.z) * k;
-      anim.obj.scale.set(sx, sy, sz);
-      anim.obj.position.y = (sy - 1) * anim.halfH; // keep the base on the floor
-      if (t >= 1) anim = null;
-    }
+    if (anim) anim.step(now);
     renderer.render(scene, camera);
     requestAnimationFrame(loop);
   }
@@ -193,7 +186,8 @@ function createViewer(container, opts = {}) {
     const wrapMat = (map, color) => phys({ map, color: map ? 0xffffff : color, metalness: 0.3, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 });
     const topW = 1024, topH = Math.max(128, Math.round((1024 * b) / bodyL));
     const plain = wrapMat(null, art.bg2 || art.bg);
-    const mats = [plain, plain, wrapMat(tex(Labels.face(art, "front", topW, topH))), wrapMat(tex(Labels.face(art, "back", topW, topH))), wrapMat(null, art.bg), wrapMat(null, art.bg)];
+    const frontCv = art.kind === "kitkat" ? Labels.kitkatWrapper(art, topW, topH) : Labels.face(art, "front", topW, topH);
+    const mats = [plain, plain, wrapMat(tex(frontCv)), wrapMat(tex(Labels.face(art, "back", topW, topH))), wrapMat(null, art.bg), wrapMat(null, art.bg)];
     const body = mesh(geo, mats);
     g.add(body);
     const crimpMat = phys({ map: tex(Labels.crimp(art.bg2 || art.bg)), metalness: 0.35, roughness: 0.35 });
@@ -273,7 +267,8 @@ function createViewer(container, opts = {}) {
   }
 
   function labelBand(R, h, art) {
-    const cv = Labels.wrap(art, 2048, Math.max(128, Math.round((2048 * h) / (Math.PI * 2 * R))));
+    const lh = Math.max(128, Math.round((2048 * h) / (Math.PI * 2 * R)));
+    const cv = art.kind === "water" ? Labels.waterLabel(art, 2048, lh) : Labels.wrap(art, 2048, lh);
     return mesh(new THREE.CylinderGeometry(R, R, h, 96, 1, true), std({ map: tex(cv), roughness: 0.45 }));
   }
 
@@ -356,106 +351,257 @@ function createViewer(container, opts = {}) {
     }
   }
 
-  function ghostPack(outer) {
-    const geo = outer.kind === "round"
-      ? new THREE.CylinderGeometry((outer.d / 2) * S, (outer.d / 2) * S, outer.c * S, 48, 1, true)
-      : new THREE.BoxGeometry(outer.a * S, outer.c * S, outer.b * S);
-    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineDashedMaterial({ color: 0x5f736a, dashSize: 0.03, gapSize: 0.022 }));
-    lines.computeLineDistances();
-    geo.dispose();
+  /* One unit (pack + visible contents), local axes: x = length, y = height, z = depth. */
+  function unitProto(p, input) {
+    const round = !!ROUND[p.template];
+    const outer = round ? { kind: "round", d: input.L, c: input.H } : { kind: "box", a: input.L, b: input.W, c: input.H };
     const g = new THREE.Group();
-    g.add(lines);
+    const pack = realisticPack(p, outer, input.material);
+    g.add(pack);
+    if (pack.userData.clear) {
+      const inner = innerFor(p, { L: input.L * 0.94, W: input.W * 0.94, H: input.H * 0.9 });
+      inner.position.y = -input.H * S * 0.05;
+      g.add(inner);
+    }
     return g;
   }
 
-  const outerHeight = (o) => o.c * S;
-  const outerSize = (o) => (o.kind === "round" ? Math.max(o.d, o.c) : Math.max(o.a, o.b, o.c)) * S;
+  /* Rotation that lays the unit's L/H/W along the world axes named by perm (e.g. "LWH": x=L, y=W, z=H). */
+  function permQuat(perm) {
+    const e = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+    const cx = e[perm.indexOf("L")].clone(), cy = e[perm.indexOf("H")].clone(), cz = e[perm.indexOf("W")].clone();
+    if (cx.clone().cross(cy).dot(cz) < 0) cz.negate();
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(cx, cy, cz));
+  }
+
+  function faceMats(canvases, opts = {}) {
+    return canvases.map((cv) => (cv ? std(Object.assign({ map: tex(cv), roughness: 0.75 }, opts)) : std({ color: 0xb98d5c, roughness: 0.85 })));
+  }
+  const cvRes = (w, h, base = 768) => [Math.max(64, Math.round(base * Math.min(1, w / h))), Math.max(64, Math.round(base * Math.min(1, h / w)))];
+
+  /* Box faces in BoxGeometry order: +x, -x, +y, -y, +z (front), -z */
+  function texturedBox(x, y, z, painter) {
+    const fx = cvRes(z, y), fy = cvRes(x, z), fz = cvRes(x, y);
+    const mats = faceMats([
+      painter("side", fx[0], fx[1]), painter("side", fx[0], fx[1]),
+      painter("top", fy[0], fy[1]), painter("bottom", fy[0], fy[1]),
+      painter("front", fz[0], fz[1]), painter("back", fz[0], fz[1]),
+    ]);
+    return mesh(new THREE.BoxGeometry(x, y, z), mats);
+  }
+
+  /* Open shelf-ready tray: low front lip, sloped sides, full back. Thickness t (scene units). */
+  function displayTray(x, y, z, t, art, info) {
+    const g = new THREE.Group();
+    const lipH = y * info.lip;
+    const red = (kind, w, h) => std({ map: tex(Labels.displayFace(art, kind, ...cvRes(w, h, 512), info)), roughness: 0.55 });
+    const base = mesh(new THREE.BoxGeometry(x, t, z), std({ color: 0x9e0014, roughness: 0.7 }));
+    base.position.y = -y / 2 + t / 2;
+    const back = mesh(new THREE.BoxGeometry(x, y, t), [red("side", t, y), red("side", t, y), red("side", x, t), red("side", x, t), red("inner", x, y), red("back", x, y)]);
+    back.position.set(0, 0, -z / 2 + t / 2);
+    const front = mesh(new THREE.BoxGeometry(x, lipH, t), [red("side", t, lipH), red("side", t, lipH), red("side", x, t), red("side", x, t), red("lip", x, lipH), red("inner", x, lipH)]);
+    front.position.set(0, -y / 2 + lipH / 2, z / 2 - t / 2);
+    g.add(base, back, front);
+    for (const sx of [-1, 1]) {
+      const sh = new THREE.Shape();
+      sh.moveTo(-z / 2, -y / 2); sh.lineTo(z / 2, -y / 2); sh.lineTo(z / 2, -y / 2 + lipH); sh.lineTo(-z / 2 + z * 0.25, y / 2); sh.lineTo(-z / 2, y / 2); sh.lineTo(-z / 2, -y / 2);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false });
+      geo.rotateY(-Math.PI / 2);
+      geo.translate(sx > 0 ? x / 2 : -x / 2 + t, 0, 0);
+      const m = mesh(geo, std({ color: 0xc8001a, roughness: 0.55 }));
+      g.add(m);
+    }
+    g.userData.skin = [];
+    return g;
+  }
+
+  /* Rounded shrink-film skin with printed band and open ends */
+  function filmSkin(x, y, z, art, info) {
+    const geo = new THREE.BoxGeometry(x, y, z, 24, 16, 24);
+    const pos = geo.attributes.position, r = Math.min(x, y, z) * 0.08;
+    for (let i = 0; i < pos.count; i++) {
+      let px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+      const nx = Math.abs(px) / (x / 2), ny = Math.abs(py) / (y / 2), nz = Math.abs(pz) / (z / 2);
+      // pull in the edges a little so the film looks shrunk around the bottles
+      const k = Math.max(0, Math.min(nx, nz) - 0.85) / 0.15, ky = Math.max(0, ny - 0.85) / 0.15;
+      px *= 1 - 0.04 * ky * nx; pz *= 1 - 0.04 * ky * nz;
+      py *= 1 - 0.03 * k;
+      pos.setXYZ(i, px + Math.sin(py * 60 + pz * 30) * 0.0006, py, pz);
+    }
+    geo.computeVertexNormals();
+    const longX = x >= z;
+    const fm = (kind, w, h) => phys({ map: tex(Labels.filmFace(art, kind, ...cvRes(w, h, 768), info)), transparent: true, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
+    const mats = [
+      fm(longX ? "end" : "side", z, y), fm(longX ? "end" : "side", z, y), fm("top", x, z), fm("top", x, z),
+      fm(longX ? "side" : "end", x, y), fm(longX ? "side" : "end", x, y),
+    ];
+    const m = mesh(geo, mats, false);
+    m.renderOrder = 2;
+    return m;
+  }
+
+  function trayMesh(x, z, h, t, color) {
+    const g = new THREE.Group();
+    const mat = std({ color: color || 0xb98d5c, roughness: 0.85 });
+    const b = mesh(new THREE.BoxGeometry(x, t, z), mat); b.position.y = t / 2; g.add(b);
+    for (const [w, d, px, pz] of [[x, t, 0, z / 2 - t / 2], [x, t, 0, -z / 2 + t / 2], [t, z, x / 2 - t / 2, 0], [t, z, -x / 2 + t / 2, 0]]) {
+      const wall = mesh(new THREE.BoxGeometry(w, h, d), mat); wall.position.set(px, h / 2, pz); g.add(wall);
+    }
+    return g;
+  }
+
+  /* Whole pack: units in their grid + the case, tray or film. Origin on the floor, centred. */
+  function buildPack(p, input, pack, opts = {}) {
+    const g = new THREE.Group();
+    const [ox, oy, oz] = pack.outer.map((v) => v * S);
+    const [dx, dy, dz] = pack.unitD.map((v) => v * S);
+    const [nx, ny, nz] = pack.grid;
+    const wall = pack.format === "display" || pack.format === "carton" ? pack.grade.t * S : 0;
+    const floor = wall + (pack.tray ? pack.tray.grade.t * S : 0);
+    const proto = unitProto(p, input);
+    const q = permQuat(pack.perm);
+    const units = [];
+    const max = 240;
+    const ix = (nx * dx) / 2, iz = (nz * dz) / 2;
+    let count = 0;
+    for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+      if (count++ >= max) break;
+      const u = proto.clone();
+      u.quaternion.copy(q);
+      u.position.set(-ix + dx * (i + 0.5), floor + 1 * S + dy * (j + 0.5), -iz + dz * (k + 0.5));
+      u.userData.y = u.position.y;
+      g.add(u);
+      units.push(u);
+    }
+    const info = { name: input.name, count: pack.n, unitText: input.unitText, lip: 0.34 };
+    const skins = [];
+    const open = opts.open !== false;
+    if (pack.format === "display") {
+      if (open) {
+        const tray = displayTray(ox, oy, oz, Math.max(wall, 0.012), p.art, info);
+        tray.position.y = oy / 2; g.add(tray); skins.push(tray);
+      } else {
+        const box = texturedBox(ox, oy, oz, (kind, w, h) => (kind === "bottom" ? null : Labels.displayFace(p.art, kind, w, h, info)));
+        box.position.y = oy / 2; g.add(box); skins.push(box);
+      }
+    } else if (pack.format === "carton") {
+      const box = texturedBox(ox, oy, oz, (kind, w, h) => (kind === "bottom" ? null : Labels.caseFace(p.art, kind === "back" ? "front" : kind, w, h, info)));
+      box.position.y = oy / 2; g.add(box); skins.push(box);
+    } else {
+      if (pack.tray) { const tr = trayMesh(ox, oz, pack.tray.h * S, pack.tray.grade.t * S); g.add(tr); }
+      const film = filmSkin(ox * 1.005, oy * 1.005, oz * 1.005, p.art, info);
+      film.position.y = (oy * 1.005) / 2; g.add(film); skins.push(film);
+    }
+    g.userData = { units, skins, size: [ox, oy, oz], film: pack.format.startsWith("shrink"), display: pack.format === "display" && open };
+    return g;
+  }
+
+  function ghostBox(outer) {
+    const [x, y, z] = outer.map((v) => v * S);
+    const geo = new THREE.BoxGeometry(x, y, z);
+    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineDashedMaterial({ color: 0x5f736a, dashSize: 0.05, gapSize: 0.035 }));
+    lines.computeLineDistances();
+    geo.dispose();
+    lines.position.y = y / 2;
+    const g = new THREE.Group(); g.add(lines);
+    return g;
+  }
+
+  function setSkinOpacity(g, op) {
+    (g.userData.skins || []).forEach((sk) => sk.traverse((m) => {
+      if (!m.material) return;
+      (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => {
+        if (mt.userData.baseOp === undefined) mt.userData.baseOp = mt.transparent ? mt.opacity : 1;
+        const target = mt.userData.baseOp * op;
+        mt.transparent = mt.transparent || target < 1; mt.opacity = target; mt.depthWrite = target >= 1 && !g.userData.film; mt.needsUpdate = true;
+      });
+      m.castShadow = op > 0.5;
+    }));
+  }
 
   function applyInside() {
     const g = parts.naqaa;
-    if (!g) return;
-    (g.userData.skin || []).forEach((m) => {
-      const ms = Array.isArray(m.material) ? m.material : [m.material];
-      ms.forEach((mt) => { mt.transparent = show.inside; mt.opacity = show.inside ? 0.16 : 1; mt.depthWrite = !show.inside; mt.needsUpdate = true; });
-      m.castShadow = !show.inside;
-    });
-    if (parts.inner) parts.inner.visible = show.naqaa && (show.inside || !!g.userData.clear);
+    if (!g || anim) return;
+    setSkinOpacity(g, show.inside ? (g.userData.film ? 0.35 : 0.14) : 1);
   }
 
-  /* ---------- public ---------- */
-  function update(p, res, input, animate = true) {
-    ["today", "naqaa", "inner"].forEach((k) => { dispose(parts[k]); parts[k] = null; });
-    const cur = res.current.outer, opt = res.optimised.outer;
-    const hOpt = outerHeight(opt), hCur = outerHeight(cur);
-    root.position.y = -hCur / 2 + 0.0;
-    ground.position.y = root.position.y - 0.001;
-    const base = new THREE.Group(); // origin on the floor
-    parts.naqaa = realisticPack(p, opt, input.material);
-    const naqaaHolder = new THREE.Group();
-    naqaaHolder.position.y = hOpt / 2;
-    naqaaHolder.add(parts.naqaa);
-    parts.today = ghostPack(cur);
-    parts.today.position.y = hCur / 2;
-    parts.inner = innerFor(p, { L: input.L, W: input.W, H: input.H });
-    parts.inner.position.y = (input.H * S) / 2 + (res.optimised.gap + MATERIALS[input.material].t) * S;
-    base.add(parts.today, naqaaHolder, parts.inner);
-    parts.base = base;
-    root.children.slice().forEach((ch) => dispose(ch));
-    root.add(base);
-    parts.today.visible = show.today;
-    parts.naqaa.visible = show.naqaa;
-    applyInside();
-    const size = outerSize(cur);
-    dist = size * 2.6 + 0.25;
+  function frame(size) {
+    dist = size * 2.5 + 0.3;
     key.position.set(size * 2, size * 4.5, size * 3);
-    key.shadow.camera.left = key.shadow.camera.bottom = -size * 1.5;
-    key.shadow.camera.right = key.shadow.camera.top = size * 1.5;
+    key.shadow.camera.left = key.shadow.camera.bottom = -size * 1.6;
+    key.shadow.camera.right = key.shadow.camera.top = size * 1.6;
     key.shadow.camera.near = 0.01;
     key.shadow.camera.far = size * 12;
     key.shadow.camera.updateProjectionMatrix();
-    if (animate) {
-      const from = cur.kind === "round"
-        ? new THREE.Vector3(cur.d / opt.d, cur.c / opt.c, cur.d / opt.d)
-        : new THREE.Vector3(cur.a / opt.a, cur.c / opt.c, cur.b / opt.b);
-      parts.naqaa.scale.copy(from);
-      parts.naqaa.position.y = (from.y - 1) * (hOpt / 2);
-      anim = { obj: parts.naqaa, from, t0: performance.now() + 450, dur: 1500, halfH: hOpt / 2 };
-    } else anim = null;
   }
 
-  /* Hero: products side by side, no ghosts */
+  /* ---------- public ---------- */
+  function update(p, input, result, animate = true) {
+    root.children.slice().forEach((ch) => dispose(ch));
+    parts.naqaa = parts.today = null;
+    const pack = show.mode === "today" ? result.today : result.naqaa;
+    const other = show.mode === "today" ? result.naqaa : result.today;
+    if (!pack) return;
+    const g = buildPack(p, input, pack, { open: !show.closed });
+    parts.naqaa = g;
+    root.add(g);
+    if (other) { parts.today = ghostBox(other.outer); parts.today.visible = show.ghost; root.add(parts.today); }
+    const h = Math.max(pack.outer[1], other ? other.outer[1] : 0) * S;
+    root.position.y = -h / 2;
+    ground.position.y = root.position.y - 0.001;
+    frame(Math.max(...pack.outer, ...(other ? other.outer : [])) * S);
+    if (animate) {
+      setSkinOpacity(g, 0);
+      const t0 = performance.now() + 200;
+      const n = g.userData.units.length;
+      const per = Math.min(60, 1400 / Math.max(1, n));
+      anim = {
+        t0, dur: n * per + 900,
+        step(now) {
+          g.userData.units.forEach((u, i) => {
+            const k = Math.max(0, Math.min(1, (now - t0 - i * per) / 450));
+            const e = 1 - Math.pow(1 - k, 3);
+            u.position.y = u.userData.y + (1 - e) * 0.9;
+            u.visible = k > 0;
+          });
+          const ks = Math.max(0, Math.min(1, (now - t0 - n * per - 100) / 700));
+          setSkinOpacity(g, ks);
+          if (ks >= 1) { anim = null; applyInside(); }
+        },
+      };
+      g.userData.units.forEach((u) => (u.visible = false));
+    } else { anim = null; applyInside(); }
+  }
+
+  /* Hero: two finished packs side by side */
   function showcase(list) {
     root.children.slice().forEach((ch) => dispose(ch));
-    const maxH = Math.max(...list.map((it) => outerHeight(it.outer)));
+    let maxH = 0, span = 0;
+    const built = list.map(({ p, input, pack }) => { const g = buildPack(p, input, pack, { open: true }); maxH = Math.max(maxH, pack.outer[1] * S); span += Math.max(pack.outer[0], pack.outer[2]) * S; return g; });
     root.position.y = -maxH / 2;
     ground.position.y = root.position.y - 0.001;
-    const gap = 1.75;
-    list.forEach(({ p, outer }, i) => {
-      const g = realisticPack(p, outer, p.material);
-      const x = (i - (list.length - 1) / 2) * gap;
-      g.position.set(x, outerHeight(outer) / 2, i % 2 ? -0.15 : 0.15);
-      g.rotation.y = i % 2 ? -0.3 : 0.5;
+    let x = -span / 2 - 0.15 * (built.length - 1) / 2;
+    built.forEach((g, i) => {
+      const w = Math.max(...g.userData.size.filter((_, k) => k !== 1));
+      g.position.set(x + w / 2, 0, i % 2 ? -0.1 : 0.1);
+      g.rotation.y = i % 2 ? -0.35 : 0.35;
+      x += w + 0.3;
       root.add(g);
-      if (p.template === "jar" || p.template === "bottle") {
-        const inner = innerFor(p, { L: p.L, W: p.W, H: p.H });
-        inner.position.set(x, (p.H * S) / 2 + 0.03, g.position.z);
-        root.add(inner);
-      }
     });
-    dist = 4.3;
+    dist = Math.max(span * 1.9, maxH * 3.2) + 1;
     key.position.set(3, 6, 4);
-    key.shadow.camera.left = key.shadow.camera.bottom = -3;
-    key.shadow.camera.right = key.shadow.camera.top = 3;
-    key.shadow.camera.far = 20;
+    key.shadow.camera.left = key.shadow.camera.bottom = -4;
+    key.shadow.camera.right = key.shadow.camera.top = 4;
+    key.shadow.camera.far = 25;
     key.shadow.camera.updateProjectionMatrix();
   }
 
   function toggle(k, on) {
     show[k] = on;
-    if (k === "today" && parts.today) parts.today.visible = on;
-    if (k === "naqaa" && parts.naqaa) parts.naqaa.visible = on;
-    applyInside();
+    if (k === "ghost" && parts.today) parts.today.visible = on;
+    if (k === "inside") applyInside();
   }
-  function reset() { rotX = 0.32; rotY = -0.55; auto = true; }
-  return { update, showcase, toggle, reset };
+  function setMode(m) { show.mode = m; }
+  function reset() { rotX = 0.42; rotY = -0.6; auto = true; }
+  return { update, showcase, toggle, setMode, reset };
 }

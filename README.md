@@ -6,10 +6,10 @@ NAQAA ("purity" in Arabic) is a web app for food and beverage companies in the G
 
 ## What it does
 
-1. **Pack optimiser with realistic 3D view.** Pick one of two examples (KitKat 4-Finger, Nescafé Classic jar) or build a custom product (wrapper, carton, jar, tin, bottle or can, with your own name and colour). A rendered 3D model shows the product inside today's pack and the NAQAA pack; drag to rotate, scroll to zoom, or switch on "See inside". The space around the product is set with a 0.1 to 5 mm slider. NAQAA right-sizes the pack to the product plus a minimum clearance and wall thickness, removes void fill, simplifies the closure and uses a realistically lighter grade, then shows the grams saved by each step. The product always still fits.
+1. **Multipack optimiser with realistic 3D view.** A single bar wrapper or water bottle is already lightweighted close to the limit, so NAQAA works on the pack around many units: the case, display box, tray and shrink film. Pick an example (KitKat 4-Finger display box, Pure Life 330 ml shrink pack) or a custom unit, type how many units go in one pack (6, 24, 40 or any number) and compare it with today's pack. NAQAA tries every grid and orientation that holds exactly that count, picks the lightest board or film grade that carries the weight, and checks lifting weight (23 kg), shelf size and pallet fit. A chart compares packaging per unit from 6 to 60 per pack, and a short explainer covers why most cases hold 24. The 3D view drops the units into the pack and lets you rotate, see inside, or close the display box.
 2. **Country recyclability check.** Pick one of the six GCC countries. NAQAA says whether the pack material has a local recycler there, warns you when it does not (for example glass in Qatar), and suggests locally recyclable alternatives ranked by carbon footprint.
 3. **Bulk savings calculator.** Add several products and their monthly volumes. NAQAA totals the material, money (in local currency) and CO₂e saved per unit, per month and per year.
-4. **NAQAA Assistant.** A built-in, rule-based assistant reads the current pack and market and suggests what to change next (material, filling, closure, recyclability, yearly savings). Suggestions can be applied with one click. It runs in the browser, with no external AI service or API key.
+4. **NAQAA Assistant.** A built-in, rule-based assistant reads the current pack and market and answers the best count per pack, why 24, film or box, weight and strength, yearly savings and GCC recycling. Suggestions can be applied with one click. It runs in the browser, with no external AI service or API key.
 5. **Pack Passport.** Every pack gets a QR code. Scanning it opens a mobile page with the material, weight and recyclability in the chosen country, plus the status across the GCC.
 
 ## Run it
@@ -25,7 +25,7 @@ The workflow in `.github/workflows/pages.yml` deploys the site to GitHub Pages.
 
 ## How the optimiser works
 
-`js/engine.js` models each pack as geometry (box, tube, jar/bottle/can, or flow-wrap) around the product, adds closure and filling, and multiplies the surface area by the material's areal weight (g/m²). It then applies levers one by one and keeps each one that saves material. Calculator savings use indicative material prices (USD/kg, converted with the fixed GCC currency pegs) and cradle-to-gate carbon factors (kg CO₂e/kg).
+`js/engine.js` lays the units out in every grid (nx × ny × nz = count) and orientation, adds the space and wall thickness, and computes the board or film area: a regular slotted case blank for boxes, a sleeve with open ends for shrink film, plus a low tray. Board grades (E, B, C and BC flute) and film gauges (40 to 80 µm) are chosen by the load they must carry. Towers and long sticks are ruled out, and packs over 23 kg, over 600 mm, or (for display boxes) bigger than one shelf facing are flagged. Calculator savings use indicative material prices (USD/kg, converted with the fixed GCC currency pegs) and cradle-to-gate carbon factors (kg CO₂e/kg).
 
 ## Data and sources
 

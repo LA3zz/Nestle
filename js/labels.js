@@ -221,5 +221,204 @@ const Labels = (function () {
     return c.toDataURL("image/png");
   }
 
-  return { wrap, face, crimp, stripes, thumb, front };
+
+  /* ---------- richer artwork for the two showcase products (drawn in code, not brand artwork) ---------- */
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+  /* Oval brand badge: white rim, red oval, white slanted wordmark */
+  function ovalLogo(ctx, cx, cy, w, text, red) {
+    const h = w * 0.42;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(-0.06);
+    ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.ellipse(w * 0.012, h * 0.05, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, "#f0102c"); g.addColorStop(1, red);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, w / 2 - w * 0.035, h / 2 - w * 0.035, 0, 0, Math.PI * 2); ctx.fill();
+    const fs = fitText(ctx, text, w * 0.74, h * 0.62, "italic 800");
+    ctx.font = `italic 800 ${fs}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff"; ctx.fillText(text, 0, h * 0.04);
+    ctx.restore();
+  }
+
+  /* Chocolate fingers picture, with one finger snapped */
+  function fingersPic(ctx, x, y, w, h) {
+    const n = 4, fw = w / n;
+    for (let i = 0; i < n; i++) {
+      const fx = x + i * fw + fw * 0.06, fy = y + (i === n - 1 ? -h * 0.18 : 0), rot = i === n - 1 ? -0.18 : 0;
+      ctx.save(); ctx.translate(fx + fw * 0.44, fy + h / 2); ctx.rotate(rot);
+      const g = ctx.createLinearGradient(-fw * 0.44, 0, fw * 0.44, 0);
+      g.addColorStop(0, "#3d1d0c"); g.addColorStop(0.35, "#7a4322"); g.addColorStop(0.65, "#5b2f16"); g.addColorStop(1, "#2e1508");
+      ctx.fillStyle = g; rr(ctx, -fw * 0.44, -h / 2, fw * 0.88, h, fw * 0.16); ctx.fill();
+      ctx.fillStyle = "rgba(255,230,200,0.18)"; rr(ctx, -fw * 0.3, -h / 2 + h * 0.06, fw * 0.12, h * 0.86, fw * 0.06); ctx.fill();
+      if (i === n - 1) { // wafer layers where it snapped
+        ctx.fillStyle = "#e7c38c"; ctx.fillRect(-fw * 0.36, h / 2 - h * 0.1, fw * 0.72, h * 0.08);
+        ctx.fillStyle = "#c79a5c"; for (let k = 0; k < 3; k++) ctx.fillRect(-fw * 0.36, h / 2 - h * 0.1 + k * h * 0.027, fw * 0.72, h * 0.008);
+      }
+      ctx.restore();
+    }
+  }
+
+  function shine(ctx, w, h, vertical) {
+    const g = vertical ? ctx.createLinearGradient(0, 0, w, 0) : ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.18, "rgba(255,255,255,0.16)"); g.addColorStop(0.3, "rgba(255,255,255,0)");
+    g.addColorStop(0.75, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.18)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+
+  /* KitKat-style wrapper front: logo left, fingers picture right, finger count tab */
+  function kitkatWrapper(a, w, h) {
+    const c = canvas(w, h), ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#e1001f"); g.addColorStop(0.55, a.bg); g.addColorStop(1, a.bg2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = h * 0.025;
+    ctx.beginPath(); ctx.moveTo(w * 0.04, h * 0.9); ctx.bezierCurveTo(w * 0.3, h * 0.8, w * 0.6, h * 0.97, w * 0.96, h * 0.86); ctx.stroke();
+    ovalLogo(ctx, w * 0.33, h * 0.45, Math.min(w * 0.44, h * 1.7), a.brand, a.bg2);
+    fingersPic(ctx, w * 0.62, h * 0.24, w * 0.28, h * 0.5);
+    ctx.fillStyle = "#ffffff"; rr(ctx, w * 0.62, h * 0.08, w * 0.17, h * 0.15, h * 0.04); ctx.fill();
+    const fs = fitText(ctx, a.sub || "4 FINGER", w * 0.15, h * 0.1, "800");
+    ctx.font = `800 ${fs}px ${FONT}`; ctx.fillStyle = a.bg; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(a.sub || "4 FINGER", w * 0.705, h * 0.155);
+    ctx.font = `700 ${h * 0.09}px ${FONT}`; ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.fillText("41.5 g", w * 0.95, h * 0.8);
+    shine(ctx, w, h, false);
+    return c;
+  }
+
+  /* Water label: blue gradient, mountain line, splash, brand */
+  function waterLabel(a, w, h) {
+    const c = canvas(w, h), ctx = c.getContext("2d");
+    const half = (x0, ww) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#1a8fe3"); g.addColorStop(1, a.bg2);
+      ctx.fillStyle = g; ctx.fillRect(x0, 0, ww, h);
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.beginPath(); ctx.moveTo(x0, h * 0.78);
+      for (let i = 0; i <= 20; i++) ctx.lineTo(x0 + (ww * i) / 20, h * (0.62 + (i % 4 < 2 ? 0.05 : 0.12) + 0.03 * Math.sin(i)));
+      ctx.lineTo(x0 + ww, h); ctx.lineTo(x0, h); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.moveTo(x0, h * 0.86);
+      for (let i = 0; i <= 40; i++) ctx.lineTo(x0 + (ww * i) / 40, h * (0.84 + 0.04 * Math.sin(i / 3)));
+      ctx.lineTo(x0 + ww, h); ctx.lineTo(x0, h); ctx.fill();
+      const cx = x0 + ww / 2;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = `600 ${h * 0.11}px ${FONT}`; ctx.fillStyle = "#ffffff"; ctx.fillText(a.top || "", cx, h * 0.17);
+      const fs = fitText(ctx, a.brand, ww * 0.8, h * 0.24, "800");
+      ctx.font = `800 ${fs}px ${FONT}`; ctx.fillText(a.brand, cx, h * 0.38);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(cx - ww * 0.25 + i * ww * 0.12, h * 0.56 - (i % 2) * h * 0.04, h * 0.018, h * 0.028, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.font = `700 ${h * 0.09}px ${FONT}`; ctx.fillStyle = a.bg2; ctx.fillText(a.sub || "", cx, h * 0.93);
+    };
+    half(0, w / 2); half(w / 2, w / 2);
+    return c;
+  }
+
+  /* Corrugated texture: kraft brown with faint flute lines */
+  function kraft(ctx, w, h, base) {
+    ctx.fillStyle = base || "#b98d5c"; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { ctx.fillStyle = `rgba(${i % 2 ? "255,240,220" : "70,40,10"},${0.04 + (i % 5) * 0.01})`; ctx.fillRect((i * 97.13) % w, (i * 53.7) % h, 2 + (i % 4), 1); }
+    ctx.fillStyle = "rgba(60,35,10,0.05)"; for (let x = 0; x < w; x += 7) ctx.fillRect(x, 0, 2, h);
+  }
+
+  function upArrows(ctx, x, y, s, col) {
+    ctx.strokeStyle = col; ctx.lineWidth = s * 0.08; ctx.lineCap = "round";
+    for (const dx of [0, s * 0.45]) { ctx.beginPath(); ctx.moveTo(x + dx, y + s); ctx.lineTo(x + dx, y); ctx.moveTo(x + dx - s * 0.16, y + s * 0.2); ctx.lineTo(x + dx, y); ctx.lineTo(x + dx + s * 0.16, y + s * 0.2); ctx.stroke(); }
+    ctx.lineWidth = s * 0.06; ctx.beginPath(); ctx.moveTo(x - s * 0.2, y + s * 1.08); ctx.lineTo(x + s * 0.65, y + s * 1.08); ctx.stroke();
+  }
+
+  function recycleMark(ctx, x, y, r, col) {
+    ctx.strokeStyle = col; ctx.lineWidth = r * 0.18;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x, y, r, i * 2.09 + 0.25, i * 2.09 + 1.75); ctx.stroke(); }
+  }
+
+  /* Shipping case face. info: { name, count, unitText, kind: front|side|top } */
+  function caseFace(a, kind, w, h, info) {
+    const c = canvas(w, h), ctx = c.getContext("2d");
+    kraft(ctx, w, h);
+    const ink = "#2b1d12";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = ink;
+    if (kind === "top") {
+      ctx.fillStyle = "rgba(60,35,10,0.35)"; ctx.fillRect(0, h / 2 - 2, w, 4); // flap seam
+      ctx.fillStyle = "rgba(220,200,170,0.55)"; ctx.fillRect(0, h / 2 - h * 0.08, w, h * 0.16); // tape
+      return c;
+    }
+    const big = kind === "front";
+    const fs = fitText(ctx, info.name.toUpperCase(), w * 0.8, h * (big ? 0.16 : 0.13), "800");
+    ctx.font = `800 ${fs}px ${FONT}`; ctx.fillText(info.name.toUpperCase(), w / 2, h * 0.3);
+    ctx.font = `700 ${Math.min(h * 0.12, w * 0.1)}px ${FONT}`; ctx.fillText(`${info.count} × ${info.unitText}`, w / 2, h * 0.52);
+    ctx.lineWidth = Math.max(2, h * 0.008); ctx.strokeStyle = ink; ctx.strokeRect(w * 0.06, h * 0.08, w * 0.88, h * 0.84);
+    upArrows(ctx, w * 0.1, h * 0.66, Math.min(h * 0.18, w * 0.12), ink);
+    recycleMark(ctx, w * 0.84, h * 0.75, Math.min(h * 0.08, w * 0.06), ink);
+    if (!big) { // barcode panel on the side
+      ctx.fillStyle = "#f4eee4"; ctx.fillRect(w * 0.35, h * 0.64, w * 0.32, h * 0.2);
+      ctx.fillStyle = "#111"; for (let i = 0, px = w * 0.37; px < w * 0.65; i++) { const bw = (i * 7) % 3 + 1; ctx.fillRect(px, h * 0.66, bw, h * 0.16); px += bw + 2; }
+    } else {
+      ctx.font = `600 ${Math.min(h * 0.06, w * 0.05)}px ${FONT}`; ctx.fillText("Recyclable cardboard", w / 2, h * 0.84);
+    }
+    return c;
+  }
+
+  /* Shelf-ready display box faces for the KitKat example. kind: front | back | side | top | lip | inner */
+  function displayFace(a, kind, w, h, info) {
+    const c = canvas(w, h), ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#e1001f"); g.addColorStop(1, a.bg2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    if (kind === "inner") { ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(0, 0, w, h); ovalLogo(ctx, w / 2, h * 0.3, Math.min(w * 0.5, h * 0.9), a.brand, a.bg2); return c; }
+    if (kind === "lip") {
+      ovalLogo(ctx, w * 0.3, h * 0.5, Math.min(w * 0.36, h * 1.9), a.brand, a.bg2);
+      ctx.fillStyle = "#fff"; ctx.font = `800 ${h * 0.26}px ${FONT}`; ctx.fillText(`${info.count} × ${a.sub || ""}`, w * 0.72, h * 0.5);
+      ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(0, 0, w, Math.max(2, h * 0.03));
+      return c;
+    }
+    if (kind === "top") {
+      ovalLogo(ctx, w / 2, h / 2, Math.min(w * 0.6, h * 1.6), a.brand, a.bg2);
+      ctx.setLineDash([10, 8]); ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 3; ctx.strokeRect(8, 8, w - 16, h - 16); ctx.setLineDash([]);
+      return c;
+    }
+    if (kind === "front") {
+      ovalLogo(ctx, w * 0.5, h * 0.34, Math.min(w * 0.7, h * 1.2), a.brand, a.bg2);
+      fingersPic(ctx, w * 0.3, h * 0.56, w * 0.4, h * 0.22);
+      ctx.fillStyle = "#fff"; ctx.font = `800 ${Math.min(h * 0.1, w * 0.07)}px ${FONT}`; ctx.fillText(`${info.count} × ${a.sub || ""}`, w * 0.5, h * 0.88);
+      // tear-off perforation
+      ctx.setLineDash([12, 9]); ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, h * (1 - info.lip)); ctx.lineTo(w, h * (1 - info.lip)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = `700 ${Math.min(h * 0.045, w * 0.035)}px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillText("TEAR HERE", w * 0.85, h * (1 - info.lip) - h * 0.035);
+      shine(ctx, w, h, true);
+      return c;
+    }
+    ovalLogo(ctx, w / 2, h * 0.45, Math.min(w * 0.75, h * 1.4), a.brand, a.bg2);
+    if (kind === "back") { ctx.fillStyle = "#fff"; ctx.font = `700 ${Math.min(h * 0.08, w * 0.06)}px ${FONT}`; ctx.fillText(`${info.count} × ${a.sub || ""} · 41.5 g`, w / 2, h * 0.82); }
+    return c;
+  }
+
+  /* Printed shrink film: clear film with a printed band. Ends get the round opening ("bullseye"). */
+  function filmFace(a, kind, w, h, info) {
+    const c = canvas(w, h), ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(235,245,255,0.16)"; ctx.fillRect(0, 0, w, h);
+    if (kind === "end") {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath(); ctx.ellipse(w / 2, h / 2, w * 0.3, h * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(w / 2, h / 2, w * 0.3, h * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+      return c;
+    }
+    if (kind === "top") {
+      if (a.kind === "water") { // carry handle print
+        ctx.fillStyle = "rgba(10,111,194,0.85)"; ctx.fillRect(0, h * 0.38, w, h * 0.24);
+        ctx.fillStyle = "#fff"; ctx.font = `800 ${h * 0.12}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(a.brand, w / 2, h / 2);
+      }
+      return c;
+    }
+    const y0 = h * 0.38, bh = h * 0.3;
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + bh); g.addColorStop(0, a.kind === "water" ? "#1a8fe3" : a.bg); g.addColorStop(1, a.bg2 || a.bg);
+    ctx.globalAlpha = 0.95; ctx.fillStyle = g; ctx.fillRect(0, y0, w, bh); ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.fillRect(0, y0 + bh - bh * 0.12, w, bh * 0.12);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
+    ctx.font = `600 ${bh * 0.2}px ${FONT}`; ctx.fillText(a.top || "", w * 0.3, y0 + bh * 0.22);
+    const fs = fitText(ctx, a.brand, w * 0.45, bh * 0.42, "800");
+    ctx.font = `800 ${fs}px ${FONT}`; ctx.fillText(a.brand, w * 0.3, y0 + bh * 0.52);
+    ctx.font = `800 ${bh * 0.3}px ${FONT}`; ctx.fillText(`${info.count} × ${a.sub || ""}`, w * 0.74, y0 + bh * 0.45);
+    return c;
+  }
+
+  return { wrap, face, crimp, stripes, thumb, front, kitkatWrapper, waterLabel, caseFace, displayFace, filmFace, ovalLogo, fingersPic };
 })();
